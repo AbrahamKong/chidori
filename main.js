@@ -1,10 +1,12 @@
-import { FilesetResolver, HandLandmarker, ImageSegmenter } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import { FaceDetector, FilesetResolver, HandLandmarker, ImageSegmenter } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { SEAL_ART } from "./seals.js";
 import { createShadowClone } from "./clone.js";
+import { createFireball } from "./fire.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const SEGMENTER_URL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+const FACE_URL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite";
 
 const SEALS = [
   {
@@ -19,6 +21,11 @@ const SEALS = [
   {
     id: "cross", label: "十字印 Cross", key: "4", kanji: "十", name: "十字印"
   },
+  { id: "snake", label: "巳 Snake", key: "5", kanji: "巳", name: "Snake 蛇" },
+  { id: "ram", label: "未 Ram", key: "6", kanji: "未", name: "Ram 羊" },
+  { id: "boar", label: "亥 Boar", key: "7", kanji: "亥", name: "Boar 豬" },
+  { id: "horse", label: "午 Horse", key: "8", kanji: "午", name: "Horse 馬" },
+  { id: "tiger", label: "寅 Tiger", key: "9", kanji: "寅", name: "Tiger 虎" },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
@@ -26,12 +33,16 @@ const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
 const JUTSUS = [
   { id: "chidori", name: "千鳥", banner: "千鳥！", sequence: ["ox", "hare", "monkey"], testKey: "c" },
   { id: "clone", name: "影分身之術", banner: "影分身之術！", sequence: ["cross"], testKey: "v" },
+  {
+    id: "fireball", name: "豪火球之術", banner: "火遁・豪火球之術！",
+    sequence: ["snake", "ram", "monkey", "boar", "horse", "tiger"], testKey: "f",
+  },
 ];
 
-// Optional reference pictures numbered in zodiac order (丑 = 2, 卯 = 4, 申 = 9).
+// Optional reference pictures numbered in zodiac order (子 = 1 ... 亥 = 12).
 // The folder is gitignored, so they only show up when running locally; the
 // public site falls back to the drawings in seals.js.
-const LOCAL_SEAL_IMAGES = { ox: 2, hare: 4, monkey: 9 };
+const LOCAL_SEAL_IMAGES = { ox: 2, tiger: 3, hare: 4, snake: 6, horse: 7, ram: 8, monkey: 9, boar: 12 };
 
 const STORAGE_KEY = "chidori-samples-v2";
 const PHOTO_KEY = "chidori-photos-v2";
@@ -53,6 +64,7 @@ const ctx = canvas.getContext("2d");
 
 let landmarker = null;
 let segmenter = null;
+let faceDetector = null;
 let hands = [];
 let prediction = null;
 let samples = loadJSON(STORAGE_KEY, []);
@@ -217,6 +229,7 @@ function checkSequenceTimeout(now) {
 function activeJutsuId() {
   if (chidori.active) return "chidori";
   if (shadowClone.active) return "clone";
+  if (fireball.active) return "fireball";
   return null;
 }
 
@@ -226,7 +239,11 @@ function activateJutsu(jutsu) {
   $("banner").textContent = jutsu.banner;
   replayAnimation($("banner"), "show");
   if (jutsu.id === "chidori") activateChidori();
-  else shadowClone.activate();
+  else if (jutsu.id === "clone") shadowClone.activate();
+  else {
+    fireball.activate();
+    sound.roar();
+  }
   renderSequence();
 }
 
@@ -236,6 +253,14 @@ const shadowClone = createShadowClone({
   video,
   getSegmenter: () => segmenter,
   onPoof: () => sound.poof(),
+  onEnd: () => renderSequence(),
+});
+
+const fireball = createFireball({
+  canvas,
+  ctx,
+  video,
+  getFaceDetector: () => faceDetector,
   onEnd: () => renderSequence(),
 });
 
@@ -515,7 +540,42 @@ const sound = (() => {
     src.stop(now + 0.6);
   }
 
-  return { ensure, start, stop, poof };
+  // Fireball roar: low rumbling noise that swells, holds and dies away, with a
+  // crackle on top.
+  function roar() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(6);
+    const lowpass = ac.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.setValueAtTime(300, now);
+    lowpass.frequency.linearRampToValueAtTime(900, now + 1.5);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.9, now + 0.4);
+    gain.gain.setValueAtTime(0.9, now + 4.5);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 5.9);
+    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.start(now);
+    src.stop(now + 6);
+
+    const crackle = ac.createBufferSource();
+    crackle.buffer = noise(6);
+    const highpass = ac.createBiquadFilter();
+    highpass.type = "highpass";
+    highpass.frequency.value = 2500;
+    const crackleGain = ac.createGain();
+    crackleGain.gain.value = 0;
+    crackle.connect(highpass).connect(crackleGain).connect(ac.destination);
+    crackle.start(now);
+    crackle.stop(now + 6);
+    for (let t = 0.2; t < 5.4; t += 0.04) {
+      crackleGain.gain.setValueAtTime(Math.random() < 0.3 ? 0.25 * Math.random() : 0, now + t);
+    }
+  }
+
+  return { ensure, start, stop, poof, roar };
 })();
 
 // ---------- rendering ----------
@@ -575,6 +635,23 @@ function renderHud() {
     </div>`).join("");
 }
 
+function renderDemoButtons() {
+  const container = $("demoButtons");
+  container.innerHTML = "";
+  for (const j of JUTSUS) {
+    const btn = document.createElement("button");
+    btn.innerHTML = `<b>${j.name}</b><kbd>${j.testKey.toUpperCase()}</kbd>`;
+    btn.addEventListener("click", () => {
+      if (!loopStarted) {
+        setStatus("請先開啟鏡頭。");
+        return;
+      }
+      activateJutsu(j);
+    });
+    container.append(btn);
+  }
+}
+
 function renderGuide() {
   const container = $("guide");
   container.innerHTML = "";
@@ -582,7 +659,7 @@ function renderGuide() {
     const section = document.createElement("section");
     section.className = "jutsu";
     section.dataset.jutsu = j.id;
-    section.innerHTML = `<h3>${j.name}<kbd>${j.testKey.toUpperCase()} 試放</kbd></h3>`;
+    section.innerHTML = `<h3>${j.name}</h3>`;
     container.append(section);
     j.sequence.forEach((id, i) => section.append(renderCard(id, i)));
   }
@@ -738,6 +815,7 @@ function loop() {
   shadowClone.draw(now);
   drawSkeleton();
   drawChidori(now);
+  fireball.draw(now);
 }
 
 async function createWithFallback(Task, fileset, options) {
@@ -755,6 +833,14 @@ async function createLandmarker() {
     baseOptions: { modelAssetPath: MODEL_URL },
     runningMode: "VIDEO",
     numHands: 2,
+  });
+}
+
+// Only the fireball needs this; without it the fire starts near the middle.
+async function createFaceDetector() {
+  return createWithFallback(FaceDetector, await filesetPromise, {
+    baseOptions: { modelAssetPath: FACE_URL },
+    runningMode: "VIDEO",
   });
 }
 
@@ -795,6 +881,7 @@ async function start() {
 // ---------- setup ----------
 
 renderHud();
+renderDemoButtons();
 renderGuide();
 renderTrainButtons();
 
@@ -820,6 +907,9 @@ window.addEventListener("keydown", (e) => {
 createSegmenter()
   .then((seg) => (segmenter = seg))
   .catch((err) => console.warn("Person segmentation unavailable:", err));
+createFaceDetector()
+  .then((fd) => (faceDetector = fd))
+  .catch((err) => console.warn("Face detection unavailable:", err));
 
 createLandmarker()
   .then((lm) => {

@@ -200,4 +200,104 @@ const cross = svg("cross", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey, cross };
+// Both forearms come in low from the sides for the upright two-handed seals.
+const lowArms = [
+  forearm("-10,200 104,188 110,230 -10,240", "a"),
+  forearm("310,200 196,188 190,230 310,240", "b"),
+].join("");
+
+// Interlaced lower fingers: rows alternate between the hands, each lying
+// across the back of the other hand.
+function interlace(rows, startY, { from = 0 } = {}) {
+  const out = [];
+  for (let i = 0; i < rows; i++) {
+    const y = startY + i * 12;
+    const left = (i + from) % 2 === 0;
+    out.push(left
+      ? finger(122, y, 58, 90, { w: 13, glove: 0.25 })
+      : finger(178, y, 58, 270, { w: 13, glove: 0.25 }));
+  }
+  return out.join("");
+}
+
+// 寅 Tiger: fingers interlaced, both index and middle fingers pressed
+// together and pointing straight up.
+const tiger = svg("tiger", [
+  lowArms,
+  layer("tiger", [
+    finger(140, 170, LEN.middle, 0, { w: 13 }),
+    finger(160, 170, LEN.middle, 0, { w: 13 }),
+    finger(145, 168, LEN.index, 0, { w: 14 }),
+    finger(155, 168, LEN.index, 0, { w: 14 }),
+    handBack(98, 160, 52, 66),
+    handBack(150, 160, 52, 66),
+  ].join("")),
+  layer("tiger", interlace(3, 172)),
+]);
+
+// 巳 Snake: palms together and every finger interlaced, wrapping over the
+// backs of the hands.
+const snake = svg("snake", [
+  lowArms,
+  layer("snake", [
+    handBack(98, 120, 52, 106),
+    handBack(150, 120, 52, 106),
+  ].join("")),
+  layer("snake", interlace(4, 128)),
+  layer("snake", [
+    thumb(138, 168, 30, 12, { w: 16 }),
+    thumb(162, 168, 30, -12, { w: 16 }),
+  ].join("")),
+]);
+
+// 未 Ram: one hand holds up its index and middle fingers; the other hand
+// wraps around its fist with the thumb pressed along those fingers.
+const ram = svg("ram", [
+  lowArms,
+  layer("ram", [
+    finger(156, 168, LEN.index, 0, { w: 14 }),
+    finger(167, 168, LEN.middle, 0, { w: 14 }),
+    handBack(148, 158, 54, 68),
+  ].join("")),
+  layer("ram", [
+    handBack(96, 162, 54, 64),
+    finger(140, 168, 40, 4, { w: 18, glove: 0.3 }),
+    finger(132, 180, 56, 90, { w: 13, glove: 0.2 }),
+    finger(132, 193, 56, 90, { w: 13, glove: 0.2 }),
+    finger(132, 206, 50, 90, { w: 13, glove: 0.2 }),
+  ].join("")),
+]);
+
+// 午 Horse: the index fingers meet at the top in a peak; the other fingers
+// interlock between the hands.
+const horse = svg("horse", [
+  forearm("-10,146 50,136 50,192 -10,202", "a"),
+  forearm("310,146 250,136 250,192 310,202", "b"),
+  layer("horse", [
+    finger(108, 150, LEN.index, 28),
+    finger(192, 150, LEN.index, -28),
+    handBack(40, 120, 74, 76),
+    handBack(186, 120, 74, 76),
+  ].join("")),
+  layer("horse", [
+    finger(108, 160, 46, 90, { w: 13, curled: true, glove: 0.2 }),
+    finger(192, 168, 46, 270, { w: 13, curled: true, glove: 0.2 }),
+    finger(108, 176, 46, 90, { w: 13, curled: true, glove: 0.2 }),
+    finger(192, 184, 46, 270, { w: 13, curled: true, glove: 0.2 }),
+  ].join("")),
+]);
+
+// 亥 Boar: both hands hang down side by side, backs facing out, fingers
+// curled under and touching at the bottom.
+const boar = svg("boar", [
+  forearm("-10,30 100,62 100,112 -10,86", "a"),
+  forearm("310,30 200,62 200,112 310,86", "b"),
+  layer("boar", [
+    ...[101, 114, 127, 140].map((x) => finger(x, 168, 30, 180, { w: 13, curled: true, glove: 0.3 })),
+    ...[160, 173, 186, 199].map((x) => finger(x, 168, 30, 180, { w: 13, curled: true, glove: 0.3 })),
+    handBack(92, 66, 58, 108),
+    handBack(150, 66, 58, 108),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar };
