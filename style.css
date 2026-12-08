@@ -49,6 +49,7 @@ kbd {
 #stage {
   position: relative;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   background: #000;
 }
@@ -181,44 +182,247 @@ kbd {
 #countdown.show { display: flex; }
 #countdown small { font-size: 18px; font-weight: 600; color: var(--fg); }
 
+/* ---------- landing: night over the mountains, seigaiha waves ---------- */
+
 #start {
+  --ai: #0f1b2d;
+  --ai-light: #1a2b45;
+  --shu: #c8372d;
+  --washi: #f3ead8;
+  --sumi: #14110f;
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  overflow: hidden;
   padding: 16px;
   text-align: center;
-  background: radial-gradient(circle at center, #0f2240 0%, var(--bg) 70%);
+  color: var(--washi);
+  background-color: var(--ai);
+  /* 青海波: overlapping rings of waves, faded toward the top of the sky. */
+  background-image:
+    linear-gradient(to bottom, var(--ai) 0%, rgba(15, 27, 45, 0.85) 45%, rgba(15, 27, 45, 0.4) 100%),
+    radial-gradient(circle at 100% 150%, var(--ai) 24%, var(--ai-light) 24%, var(--ai-light) 28%, var(--ai) 28%, var(--ai) 36%, var(--ai-light) 36%, var(--ai-light) 40%, transparent 40%, transparent),
+    radial-gradient(circle at 0 150%, var(--ai) 24%, var(--ai-light) 24%, var(--ai-light) 28%, var(--ai) 28%, var(--ai) 36%, var(--ai-light) 36%, var(--ai-light) 40%, transparent 40%, transparent),
+    radial-gradient(circle at 50% 100%, var(--ai-light) 10%, var(--ai) 10%, var(--ai) 23%, var(--ai-light) 23%, var(--ai-light) 30%, var(--ai) 30%, var(--ai) 43%, var(--ai-light) 43%, var(--ai-light) 50%, var(--ai) 50%, var(--ai) 63%, var(--ai-light) 63%, var(--ai-light) 71%, transparent 71%, transparent),
+    radial-gradient(circle at 100% 50%, var(--ai-light) 5%, var(--ai) 5%, var(--ai) 15%, var(--ai-light) 15%, var(--ai-light) 20%, var(--ai) 20%, var(--ai) 29%, var(--ai-light) 29%, var(--ai-light) 34%, var(--ai) 34%, var(--ai) 44%, var(--ai-light) 44%, var(--ai-light) 49%, transparent 49%, transparent),
+    radial-gradient(circle at 0 50%, var(--ai-light) 5%, var(--ai) 5%, var(--ai) 15%, var(--ai-light) 15%, var(--ai-light) 20%, var(--ai) 20%, var(--ai) 29%, var(--ai-light) 29%, var(--ai-light) 34%, var(--ai) 34%, var(--ai) 44%, var(--ai-light) 44%, var(--ai-light) 49%, transparent 49%, transparent);
+  background-size: 100% 100%, 100px 50px, 100px 50px, 100px 50px, 100px 50px, 100px 50px;
+}
+#start.hidden { display: none; }
+
+.scene { position: absolute; inset: 0; pointer-events: none; }
+
+.mountains {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 34%;
+}
+.mountains .far { fill: #0b1320; }
+.mountains .near { fill: #06090f; }
+
+/* Sakura petals drifting down across the night. */
+.petals i {
+  position: absolute;
+  top: -5%;
+  width: 10px;
+  height: 7px;
+  border-radius: 70% 0 70% 0;
+  background: #f4b6c2;
+  opacity: 0.85;
+  animation: petal 11s linear infinite;
+}
+.petals i:nth-child(1) { left: 8%; animation-delay: 0s; }
+.petals i:nth-child(2) { left: 18%; animation-delay: -3s; animation-duration: 13s; }
+.petals i:nth-child(3) { left: 27%; animation-delay: -7s; }
+.petals i:nth-child(4) { left: 36%; animation-delay: -1.5s; animation-duration: 14s; }
+.petals i:nth-child(5) { left: 47%; animation-delay: -9s; }
+.petals i:nth-child(6) { left: 55%; animation-delay: -5s; animation-duration: 12s; }
+.petals i:nth-child(7) { left: 63%; animation-delay: -2s; }
+.petals i:nth-child(8) { left: 71%; animation-delay: -10s; animation-duration: 15s; }
+.petals i:nth-child(9) { left: 79%; animation-delay: -6s; }
+.petals i:nth-child(10) { left: 86%; animation-delay: -4s; animation-duration: 13s; }
+.petals i:nth-child(11) { left: 93%; animation-delay: -8s; }
+.petals i:nth-child(12) { left: 41%; animation-delay: -11s; animation-duration: 16s; }
+@keyframes petal {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  50%  { transform: translate(-40px, 55vh) rotate(200deg); }
+  100% { transform: translate(30px, 110vh) rotate(420deg); }
+}
+
+.shuriken {
+  position: absolute;
+  right: 6%;
+  top: 9%;
+  width: 64px;
+  height: 64px;
+  fill: #8d96a3;
+  opacity: 0.55;
+  animation: spin 9s linear infinite;
+}
+.shuriken circle { fill: var(--ai); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.vertical {
+  position: absolute;
+  top: 50%;
+  margin: 0;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%);
+  font-family: "Shippori Mincho", serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.5em;
+  color: rgba(243, 234, 216, 0.55);
+}
+.vertical-left { left: 5%; }
+.vertical-right { right: 5%; }
+
+.start-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(560px, 100%);
+}
+
+/* The title in brush lettering on a vermilion sun, signed with a seal. */
+.title {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 230px;
+  height: 230px;
+  margin-bottom: 8px;
+}
+.sun {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #e0503f, var(--shu) 60%, #9e241c);
+  box-shadow: 0 0 60px rgba(200, 55, 45, 0.45);
 }
 #start h1 {
+  position: relative;
   margin: 0;
-  font-size: 72px;
-  text-shadow: 0 0 24px var(--accent);
+  font-family: "Yuji Syuku", "Shippori Mincho", serif;
+  font-weight: 400;
+  font-size: 108px;
+  line-height: 1;
+  color: var(--sumi);
+  text-shadow: 2px 3px 0 rgba(0, 0, 0, 0.15);
 }
-#start button { margin-top: 12px; font-size: 18px; padding: 12px 28px; }
-#start .note { color: var(--muted); font-size: 13px; }
-#start.hidden { display: none; }
+.hanko {
+  position: absolute;
+  right: -18px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 3px solid var(--shu);
+  border-radius: 6px;
+  background: var(--washi);
+  color: var(--shu);
+  font-family: "Shippori Mincho", serif;
+  font-weight: 800;
+  font-size: 26px;
+  transform: rotate(-8deg);
+}
+
+.tagline {
+  margin: 10px 0 2px;
+  font-family: "Shippori Mincho", serif;
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.3em;
+}
+.sub { margin: 0; color: rgba(243, 234, 216, 0.7); font-size: 14px; }
+
+/* Start button as a vermilion seal block. */
+#start button {
+  margin-top: 22px;
+  padding: 12px 34px;
+  border: 2px solid #f0b2a6;
+  border-radius: 4px;
+  background: var(--shu);
+  color: var(--washi);
+  font-family: "Shippori Mincho", serif;
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: 0.25em;
+  box-shadow: 0 0 0 4px var(--shu), 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: transform .15s, box-shadow .15s;
+}
+#start button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px var(--shu), 0 12px 28px rgba(200, 55, 45, 0.45);
+}
+#start .note { margin-top: 16px; color: rgba(243, 234, 216, 0.55); font-size: 13px; }
+
+@media (max-width: 800px) {
+  .vertical { display: none; }
+  .title { width: 180px; height: 180px; }
+  #start h1 { font-size: 84px; }
+  .shuriken { width: 44px; height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petals, .shuriken { animation: none; }
+  .petals i { display: none; }
+}
 
 /* ---------- panel ---------- */
 
 #panel {
   width: 360px;
+  min-width: 0;
   padding: 16px;
   background: var(--panel);
   border-left: 1px solid var(--border);
   overflow-y: auto;
 }
-#panel h2 { margin: 0 0 8px; font-size: 18px; }
+#panel h2 { margin: 0; font-size: 18px; }
+
+/* Collapsible panel sections and jutsu entries. */
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform .2s;
+}
+details[open] > summary::after { transform: rotate(45deg); }
+
+.section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.section:first-child { padding-top: 0; }
+.section > summary { padding: 2px 0; }
+.section[open] > summary { margin-bottom: 8px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.6; }
 
-#panel h2:not(:first-child) { margin-top: 20px; }
 
 #demoButtons {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, ...) lets long jutsu names wrap instead of widening the page. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 #demoButtons button {
@@ -230,15 +434,16 @@ kbd {
 }
 #demoButtons b { font-size: 14px; }
 
-#guide { display: grid; gap: 16px; }
-.jutsu { display: grid; gap: 8px; }
-.jutsu h3 {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  font-size: 16px;
+#guide { display: grid; gap: 6px; }
+.jutsu {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0a101c;
 }
-.jutsu h3 kbd { margin-left: auto; font-weight: 400; }
+.jutsu > summary { padding: 10px 12px; }
+.jutsu h3 { margin: 0; font-size: 15px; }
+.jutsu .order { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.jutsu .cards { display: grid; gap: 8px; padding: 0 8px 8px; }
 
 .card {
   display: flex;
@@ -293,6 +498,7 @@ kbd {
 
 #trainButtons {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }

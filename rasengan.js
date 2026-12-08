@@ -97,15 +97,15 @@ const MAGNET = {
   blade: [255, 250, 240],
 };
 
-// Scorch Release: a black vortex wrapped in Kagutsuchi's black flames, with a
-// faint purple glow.
+// Scorch Release: a dark purple Rasengan inside a ring of Kagutsuchi's black
+// fire.
 const SCORCH = {
-  body: [[70, 70, 80, 1], [25, 25, 30, 1], [8, 8, 10, 1], [110, 95, 140, 0.95]],
-  swirl: [170, 170, 185],
-  glow: [120, 70, 200],
-  haze: [90, 60, 150],
-  ambient: [90, 45, 160],
-  blade: [170, 170, 185],
+  body: [[20, 8, 30, 0.97], [60, 20, 90, 0.95], [120, 60, 200, 0.85], [200, 170, 255, 0.9]],
+  swirl: [200, 175, 255],
+  glow: [140, 80, 255],
+  haze: [170, 130, 255],
+  ambient: [120, 70, 230],
+  blade: [215, 235, 255],
 };
 
 // One color per tailed beast, one to nine.
@@ -146,7 +146,7 @@ export const VARIANTS = {
   tailed: { size: 0.9, palette: DARK, shuriken: true, bladeSize: 4.6 },
   rainbow: { size: 0.95, palette: BLUE, rainbow: true },
   magnet: { size: 1, palette: MAGNET, markings: true, orbs: true, swirlCount: 6 },
-  scorch: { size: 1.1, palette: SCORCH, twoHands: true, vortex: true, blackFire: true, autoThrow: 2.6, swirlCount: 0 },
+  scorch: { size: 1.1, palette: SCORCH, twoHands: true, blackFire: true, autoThrow: 2.6 },
   nineTails: { size: 0.55, palette: BLUE, twoHands: true, nine: true, shuriken: true, bladeSize: 3.4, autoThrow: 3 },
 };
 

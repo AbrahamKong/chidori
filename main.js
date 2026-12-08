@@ -651,6 +651,9 @@ function renderSequence() {
   }
   $("sequence").hidden = !anyShown;
   for (const j of JUTSUS) {
+    if (progress[j.id] > 0) $("guide").querySelector(`[data-jutsu="${j.id}"]`)?.setAttribute("open", "");
+  }
+  for (const j of JUTSUS) {
     for (const container of [$("sequence"), $("guide")]) {
       container.querySelectorAll(`[data-jutsu="${j.id}"] .seal, [data-jutsu="${j.id}"] .card`).forEach((el, i) => {
         el.classList.toggle("done", active === j.id || (!active && i < progress[j.id]));
@@ -691,13 +694,16 @@ function renderDemoButtons() {
 function renderGuide() {
   const container = $("guide");
   container.innerHTML = "";
+  // Each jutsu folds away; its summary already shows the seal order.
   for (const j of JUTSUS) {
-    const section = document.createElement("section");
+    const section = document.createElement("details");
     section.className = "jutsu";
     section.dataset.jutsu = j.id;
-    section.innerHTML = `<h3>${j.name}</h3>`;
+    const order = j.sequence.map((id) => SEALS.find((s) => s.id === id).kanji).join(" → ");
+    section.innerHTML = `<summary><h3>${j.name}</h3><span class="order">${order}</span></summary><div class="cards"></div>`;
     container.append(section);
-    j.sequence.forEach((id, i) => section.append(renderCard(id, i)));
+    const cards = section.querySelector(".cards");
+    j.sequence.forEach((id, i) => cards.append(renderCard(id, i)));
   }
   renderSequence();
 }

@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>忍術 Ninjutsu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Yuji+Syuku&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,33 +21,65 @@
     <div id="countdown"></div>
 
     <div id="start">
-      <h1>忍術</h1>
-      <p>結出火影忍者的手印，發動千鳥、影分身之術、豪火球之術和螺旋丸。</p>
-      <button id="startBtn" disabled>載入模型中…</button>
-      <p class="note">鏡頭影像只在你的瀏覽器裡處理，不會上傳。</p>
+      <div class="scene" aria-hidden="true">
+        <svg class="mountains" viewBox="0 0 1200 320" preserveAspectRatio="none">
+          <path class="far" d="M0 220 L120 150 L210 190 L330 90 L450 180 L560 120 L690 200 L820 110 L960 190 L1080 140 L1200 180 L1200 320 L0 320 Z"/>
+          <path class="near" d="M0 270 L90 230 L200 260 L300 200 L420 250 L520 215 L640 265 L760 220 L880 260 L1000 210 L1110 250 L1200 230 L1200 320 L0 320 Z"/>
+        </svg>
+        <div class="petals"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <svg class="shuriken" viewBox="-50 -50 100 100">
+          <path d="M0 -48 L9 -9 L48 0 L9 9 L0 48 L-9 9 L-48 0 L-9 -9 Z"/>
+          <circle r="7"/>
+        </svg>
+      </div>
+
+      <p class="vertical vertical-left">火影忍者・結印發動</p>
+      <p class="vertical vertical-right">千鳥・影分身・豪火球・螺旋丸</p>
+
+      <div class="start-content">
+        <div class="title">
+          <div class="sun"></div>
+          <h1>忍術</h1>
+          <span class="hanko">忍</span>
+        </div>
+        <p class="tagline">結出手印，發動忍術</p>
+        <p class="sub">千鳥、影分身之術、豪火球之術，以及各式螺旋丸</p>
+        <button id="startBtn" disabled>載入模型中…</button>
+        <p class="note">鏡頭影像只在你的瀏覽器裡處理，不會上傳。</p>
+      </div>
     </div>
   </main>
 
   <aside id="panel">
-    <h2>忍術示範</h2>
-    <p class="hint">不用結印，按一下就能直接看特效。</p>
-    <div id="demoButtons"></div>
+    <details class="section" open>
+      <summary><h2>忍術示範</h2></summary>
+      <p class="hint">不用結印，按一下就能直接看特效。</p>
+      <div id="demoButtons"></div>
+    </details>
 
-    <h2>結印教學</h2>
-    <p class="hint">依序比出手印，每個停留一下，直到上方的手印亮起來。圖是從對面看的角度，跟鏡頭畫面左右相反。</p>
-    <div id="guide"></div>
+    <details class="section">
+      <summary><h2>結印教學</h2></summary>
+      <p class="hint">點開忍術看每個手印怎麼比。依序比出手印，每個停留一下，直到上方的手印亮起來。圖是從對面看的角度，跟鏡頭畫面左右相反。</p>
+      <div id="guide"></div>
+    </details>
 
-    <h2>訓練手印</h2>
-    <p class="hint">
-      按一下按鈕或鍵盤上的數字鍵，<b>倒數 3 秒</b>後會自動錄 3 秒，這段時間雙手比好手印、稍微動一動就好。
-      每個手印建議錄 2～3 次。也要錄一些「沒結印」的樣本，例如手放下、隨便揮手。
-    </p>
-    <div id="trainButtons"></div>
-    <div class="row">
-      <button id="clearBtn" class="danger">清除樣本</button>
-    </div>
-    <label class="check"><input type="checkbox" id="showSkeleton" checked> 顯示手部骨架</label>
-    <label class="check"><input type="checkbox" id="soundOn" checked> 音效</label>
+    <details class="section">
+      <summary><h2>訓練手印</h2></summary>
+      <p class="hint">
+        按一下按鈕或鍵盤上的按鍵，<b>倒數 3 秒</b>後會自動錄 3 秒，這段時間雙手比好手印、稍微動一動就好。
+        每個手印建議錄 2～3 次。也要錄一些「沒結印」的樣本，例如手放下、隨便揮手。
+      </p>
+      <div id="trainButtons"></div>
+      <div class="row">
+        <button id="clearBtn" class="danger">清除樣本</button>
+      </div>
+    </details>
+
+    <details class="section">
+      <summary><h2>設定</h2></summary>
+      <label class="check"><input type="checkbox" id="showSkeleton" checked> 顯示手部骨架</label>
+      <label class="check"><input type="checkbox" id="soundOn" checked> 音效</label>
+    </details>
     <p id="status"></p>
   </aside>
 
