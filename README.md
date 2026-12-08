@@ -4,7 +4,9 @@
 
 手部追蹤用的是 [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)，全部在瀏覽器裡執行，鏡頭影像不會上傳。
 
-## 執行
+**線上玩：<https://abrahamkong.github.io/chidori/>**
+
+## 在自己電腦上執行
 
 鏡頭需要 HTTPS 或 `localhost` 才能使用，所以不能直接雙擊打開 `index.html`。在專案資料夾執行：
 
