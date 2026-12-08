@@ -1,5 +1,6 @@
 // Hand-seal illustrations, redrawn from the poses in the manga's twelve-seal
-// chart and drawn the same way round (as seen from the front). Each hand wears
+// chart and drawn the same way round: from the signer's own point of view,
+// which matches the mirrored camera view. Each hand wears
 // a fingerless glove with a metal plate; the sleeves are colored so the two
 // hands can be told apart, and each forearm runs off the edge it comes from.
 // Finger angles: 0 points up, 90 points right, 180 down, 270 left.
@@ -100,39 +101,39 @@ const LEN = {
   thumb: Math.round(MIDDLE * 0.58),
 };
 
-// 丑 Ox: the hands interlock at 90 degrees with palms facing each other. The
-// right hand is in front, flat, all five fingers straight, palm facing back,
-// so we see its back. The left hand stands up behind it with its palm facing
-// forward, so we see its palm: index and little fingers rise straight up
-// behind the right hand, while the middle and ring fingers hook over the top
-// and fold down in front of the right fingers.
+// 丑 Ox: the hands interlock at 90 degrees. The left hand lies flat, palm
+// down, so we see its back: its index and little fingers stay straight and
+// pass behind the right hand, while its middle and ring fingers hook around
+// the right fingers and fold down in front. The right hand stands upright,
+// palm facing left, so we see it from the side: all five fingers straight,
+// the four fingers stacked edge-on and the thumb pointing forward.
 const ox = svg("ox", [
   layer("ox", [
-    finger(236, 150, LEN.index, 0, { glove: 0.14, nail: false }),
-    finger(220, 150, LEN.middle - 50, 0, { glove: 0.2, nail: false }),
-    finger(204, 150, LEN.ring - 44, 0, { glove: 0.2, nail: false }),
-    finger(186, 152, LEN.pinky, 0, { w: 14, glove: 0.16, nail: false }),
-    forearm("180,204 246,204 254,246 172,246", "b"),
-    handPalm(174, 142, 78, 66),
-    thumb(246, 190, LEN.thumb, 50, { nail: false }),
+    forearm("-10,98 50,94 50,146 -10,150", "a"),
+    finger(118, 101, LEN.index, 90),
+    finger(118, 143, LEN.pinky, 90, { w: 14 }),
   ].join("")),
   layer("ox", [
-    forearm("-10,96 70,92 70,146 -10,150", "a"),
-    finger(140, 103, LEN.index, 90),
-    finger(140, 117, LEN.middle, 90),
-    finger(140, 131, LEN.ring, 90),
-    finger(140, 144, LEN.pinky, 90, { w: 14 }),
-    thumb(130, 96, LEN.thumb, 45),
-    handBack(62, 86, 84, 68),
+    finger(192, 162, LEN.pinky, 0, { w: 14, nail: false, glove: 0.12 }),
+    finger(188, 162, LEN.ring, 0, { w: 15, nail: false, glove: 0.12 }),
+    finger(184, 162, LEN.middle, 0, { w: 15, nail: false, glove: 0.12 }),
+    finger(179, 162, LEN.index, 0, { nail: false, glove: 0.12 }),
+    forearm("204,190 310,200 310,240 204,224", "b"),
+    handPalm(164, 152, 50, 72, 12),
+    thumb(170, 192, LEN.thumb - 18, 270),
   ].join("")),
   layer("ox", [
-    finger(220, 92, 44, 180, { glove: 0, w: 15 }),
-    finger(204, 92, 38, 180, { glove: 0, w: 15 }),
-    knuckle(220, 92),
-    knuckle(204, 92),
+    finger(118, 115, 66, 90),
+    finger(118, 129, 58, 90),
+    finger(184, 115, 28, 180, { glove: 0, w: 15 }),
+    finger(176, 129, 26, 180, { glove: 0, w: 15 }),
+    knuckle(184, 109),
+    knuckle(176, 123),
+    handBack(40, 92, 84, 64),
   ].join("")),
-  label(30, 80, "右手", "a"),
-  label(78, 232, "左手（掌心朝前）", "b"),
+  label(70, 78, "左手（掌心朝下）", "a"),
+  label(254, 128, "右手", "b"),
+  label(254, 146, "（掌心朝左）", "b"),
 ]);
 
 // 卯 Hare: both hands make a finger gun. The upper hand points right with its
