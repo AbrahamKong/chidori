@@ -18,9 +18,11 @@ const SMALL_SWIRLS = 14;
 const RINGS = 3;
 const MOONS = 3;
 const BLADES = 4;
-const MARKINGS = 14;
+const MARKINGS = 36;
 const ORBS = 5;
-const TENDRILS = 34;
+const TENDRILS = 30;
+// Scorch Release flames turn steadily around the vortex, clockwise.
+const FLAME_SPIN = 2.4;
 
 // Throwing: needs the ball fully formed, then a hand moving faster than this
 // many palm sizes per second, or growing this much (moving toward the camera)
@@ -227,10 +229,12 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       history: [],
       swirls: randomOrbits(SWIRLS, 0.25, 0.98),
       rings: randomOrbits(RINGS, 1.12, 1.3),
-      markings: Array.from({ length: MARKINGS }, () => ({
-        lat: (Math.random() - 0.5) * 2.4,
-        lon: Math.random() * Math.PI * 2,
-        size: 0.26 + Math.random() * 0.14,
+      // Spread evenly over the sphere (a Fibonacci lattice) so the pattern
+      // covers the whole ball instead of clumping.
+      markings: Array.from({ length: MARKINGS }, (_, i) => ({
+        lat: Math.asin(1 - (2 * (i + 0.5)) / MARKINGS),
+        lon: i * 2.39996 + Math.random() * 0.3,
+        size: 0.17 + Math.random() * 0.1,
         turn: Math.random() * Math.PI * 2,
       })),
       orbs: Array.from({ length: ORBS }, (_, i) => ({
@@ -239,12 +243,13 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         speed: 0.4 + Math.random() * 0.4,
         size: 0.26 + Math.random() * 0.14,
       })),
-      tendrils: Array.from({ length: TENDRILS }, () => ({
+      tendrils: Array.from({ length: TENDRILS }, (_, i) => ({
+        base: (i / TENDRILS) * Math.PI * 2 + (Math.random() - 0.5) * 0.15,
         spread: (Math.random() - 0.5) * 2,
-        len: 1.8 + Math.random() * 3,
-        width: 0.14 + Math.random() * 0.24,
+        len: 1.8 + Math.random() * 2.4,
+        width: 0.22 + Math.random() * 0.22,
         phase: Math.random() * Math.PI * 2,
-        curl: 0.5 + Math.random() * 0.9,
+        curl: 1.7 + Math.random() * 0.9,
       })),
       flames: [],
       thrown: null,
@@ -452,21 +457,24 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     c.restore();
   }
 
-  // Scorch Release flames: long black feathers of fire. Held, they whirl
-  // around the ball; thrown, they stream out behind it like a comet's tail.
+  // Scorch Release flames: long black feathers of fire. Held, they turn
+  // together around the ball at one steady speed, each curling back against
+  // the spin like a pinwheel of fire, flickering only in length; thrown, they
+  // stream out behind it like a comet's tail.
   function drawTendrils(c, R, t, alpha, color) {
     const th = state.thrown;
     const back = th ? Math.atan2(-th.vy, -th.vx) : null;
     c.fillStyle = color;
     for (const d of state.tendrils) {
-      const dir = back === null ? d.phase + t * 3 + d.spread * 0.4 : back + d.spread * 0.6;
-      const len = R * d.len * (th ? 1 : 0.8);
+      const dir = back === null ? d.base + t * FLAME_SPIN : back + d.spread * 0.6;
+      const flicker = 0.85 + 0.15 * Math.sin(t * 14 + d.phase);
+      const len = R * d.len * (th ? 1 : 0.8) * flicker;
       const half = d.width * 0.9;
-      // An S-shaped sweep that writhes over time, like a lick of flame.
-      const wave = Math.sin(t * 6 + d.phase) * R * d.curl;
       const ux = Math.cos(dir), uy = Math.sin(dir), nx = -uy, ny = ux;
+      // n points along the spin, so a negative offset trails behind it.
       const at = (k, side) => {
-        const off = wave * Math.sin(k * Math.PI * 1.4) + side * R * d.width * (1 - k);
+        const trail = th ? Math.sin(t * 6 + d.phase) * 0.3 * Math.sin(k * Math.PI) : -d.curl * k ** 1.5;
+        const off = R * (trail + 0.06 * Math.sin(t * 10 + d.phase + k * 4)) + side * R * d.width * (1 - k);
         return [ux * (R * 0.9 + len * k) + nx * off, uy * (R * 0.9 + len * k) + ny * off];
       };
       const b1 = [Math.cos(dir - half) * R * 0.9, Math.sin(dir - half) * R * 0.9];
@@ -552,12 +560,15 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
   function updateFlames(dt, balls) {
     const main = balls.find((b) => b.main);
     if (main) {
+      // Born around the ball and carried along its spin, drifting outward.
       for (let i = 0; i < 9; i++) {
         const a = Math.random() * Math.PI * 2;
-        const r = main.R * (0.85 + Math.random() * (state.variant.bladeSize || 1.5) * 0.4);
+        const r = main.R * (0.9 + Math.random() * 0.9);
+        const tangent = main.R * FLAME_SPIN * (1.2 + Math.random() * 0.6);
         state.flames.push({
-          x: main.x + Math.cos(a) * r, y: main.y + Math.sin(a) * r * 0.55,
-          vx: (Math.random() - 0.5) * main.R * 0.5, vy: -main.R * (1.2 + Math.random() * 1.2),
+          x: main.x + Math.cos(a) * r, y: main.y + Math.sin(a) * r,
+          vx: -Math.sin(a) * tangent + Math.cos(a) * main.R * 0.4,
+          vy: Math.cos(a) * tangent + Math.sin(a) * main.R * 0.4,
           size: main.R * (0.1 + Math.random() * 0.14), life: 1, sway: Math.random() * 10,
         });
       }
