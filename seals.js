@@ -101,12 +101,13 @@ const LEN = {
   thumb: Math.round(MIDDLE * 0.58),
 };
 
-// 丑 Ox: the hands interlock at 90 degrees. The left hand lies flat, palm
-// down, so we see its back: its index and little fingers stay straight and
-// pass behind the right hand, while its middle and ring fingers hook around
-// the right fingers and fold down in front. The right hand stands upright,
-// palm facing left, so we see it from the side: all five fingers straight,
-// the four fingers stacked edge-on and the thumb pointing forward.
+// 丑 Ox: the hands interlock at 90 degrees. Seen from the front, the signer's
+// right hand comes in from the left: it lies flat, palm down, its index and
+// little fingers straight and passing behind the other hand, while its middle
+// and ring fingers hook around the other hand's fingers and fold down in
+// front. The signer's left hand stands upright with its palm facing the right
+// hand, seen from the side: all five fingers straight, the four fingers
+// stacked edge-on and the thumb pointing forward.
 const ox = svg("ox", [
   layer("ox", [
     forearm("-10,98 50,94 50,146 -10,150", "a"),
@@ -131,9 +132,9 @@ const ox = svg("ox", [
     knuckle(176, 123),
     handBack(40, 92, 84, 64),
   ].join("")),
-  label(70, 78, "左手（掌心朝下）", "a"),
-  label(254, 128, "右手", "b"),
-  label(254, 146, "（掌心朝左）", "b"),
+  label(70, 78, "右手（掌心朝下）", "a"),
+  label(254, 128, "左手", "b"),
+  label(254, 146, "（掌心朝右手）", "b"),
 ]);
 
 // 卯 Hare: both hands make a finger gun. The upper hand points right with its

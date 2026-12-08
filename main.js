@@ -24,8 +24,10 @@ const CHIDORI_SEQUENCE = ["ox", "hare", "monkey"];
 // public site falls back to the drawings in seals.js.
 const LOCAL_SEAL_IMAGES = { ox: 2, hare: 4, monkey: 9 };
 
-const STORAGE_KEY = "chidori-samples-v1";
-const PHOTO_KEY = "chidori-photos-v1";
+const STORAGE_KEY = "chidori-samples-v2";
+const PHOTO_KEY = "chidori-photos-v2";
+const COUNTDOWN_MS = 3000;
+const RECORD_MS = 3000;
 const PHOTO_AFTER_SAMPLES = 10;
 const MAX_SAMPLES_PER_SEAL = 300;
 const RECORD_INTERVAL_MS = 80;
@@ -47,6 +49,9 @@ let samples = loadJSON(STORAGE_KEY, []);
 let photos = loadJSON(PHOTO_KEY, {});
 let recordingSeal = null;
 let recordedThisSession = 0;
+// A recording session counts down first so both hands are free to make the
+// seal, then records for a fixed time: { seal, phase, startedAt }.
+let session = null;
 let lastRecordAt = 0;
 
 // ---------- samples ----------
@@ -137,9 +142,14 @@ function classify(features) {
     .sort((a, b) => a.d - b.d)
     .slice(0, K);
   const votes = {};
-  for (const n of nearest) votes[n.seal] = (votes[n.seal] || 0) + 1;
-  const [seal, count] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
-  return { seal, confidence: count / nearest.length };
+  let total = 0;
+  for (const n of nearest) {
+    const w = 1 / (Math.sqrt(n.d) + 0.05);
+    votes[n.seal] = (votes[n.seal] || 0) + w;
+    total += w;
+  }
+  const [seal, weight] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  return { seal, confidence: weight / total };
 }
 
 // ---------- seal sequence ----------
@@ -528,12 +538,7 @@ function renderTrainButtons() {
     const btn = document.createElement("button");
     btn.dataset.seal = seal.id;
     btn.innerHTML = `<b>${seal.label}</b><span class="count"></span><kbd>${seal.key}</kbd>`;
-    btn.addEventListener("pointerdown", (e) => {
-      btn.setPointerCapture(e.pointerId);
-      startRecording(seal.id);
-    });
-    btn.addEventListener("pointerup", stopRecording);
-    btn.addEventListener("pointercancel", stopRecording);
+    btn.addEventListener("click", () => startSession(seal.id));
     container.append(btn);
   }
   renderCounts();
@@ -543,7 +548,7 @@ function renderCounts() {
   for (const btn of $("trainButtons").children) {
     const n = samples.filter((s) => s.seal === btn.dataset.seal).length;
     btn.querySelector(".count").textContent = n;
-    btn.classList.toggle("recording", btn.dataset.seal === recordingSeal);
+    btn.classList.toggle("recording", btn.dataset.seal === session?.seal);
   }
 }
 
@@ -560,6 +565,46 @@ function stopRecording() {
   renderCounts();
 }
 
+function startSession(seal) {
+  if (!loopStarted) {
+    setStatus("請先開啟鏡頭再錄樣本。");
+    return;
+  }
+  stopRecording();
+  session = { seal, phase: "countdown", startedAt: performance.now() };
+  renderCounts();
+}
+
+function updateSession(now) {
+  const el = $("countdown");
+  if (!session) {
+    el.classList.remove("show");
+    return;
+  }
+  const name = SEAL_NAMES[session.seal];
+  const elapsed = now - session.startedAt;
+  if (session.phase === "countdown") {
+    if (elapsed < COUNTDOWN_MS) {
+      el.innerHTML = `<small>準備比「${name}」</small>${Math.ceil((COUNTDOWN_MS - elapsed) / 1000)}`;
+    } else {
+      session = { ...session, phase: "recording", startedAt: now };
+      startRecording(session.seal);
+    }
+  }
+  if (session.phase === "recording") {
+    const left = RECORD_MS - (now - session.startedAt);
+    if (left <= 0) {
+      session = null;
+      stopRecording();
+      el.classList.remove("show");
+      setStatus(`「${name}」錄好了。`);
+      return;
+    }
+    el.innerHTML = `<small>錄製中「${name}」，保持姿勢</small>${(left / 1000).toFixed(1)}`;
+  }
+  el.classList.add("show");
+}
+
 function replayAnimation(el, className) {
   el.classList.remove(className);
   void el.offsetWidth;
@@ -573,6 +618,7 @@ function setStatus(text) {
 // ---------- main loop ----------
 
 let lastVideoTime = -1;
+let loopStarted = false;
 
 function loop() {
   requestAnimationFrame(loop);
@@ -591,10 +637,11 @@ function loop() {
     maybeRecord(features, now);
     prediction = classify(features);
     const seal = prediction && prediction.confidence >= MIN_CONFIDENCE ? prediction.seal : "none";
-    updateStableSeal(seal);
+    if (!session) updateStableSeal(seal);
     renderCurrent();
   }
 
+  updateSession(now);
   checkSequenceTimeout(now);
   updateChidori(now);
   drawVideo();
@@ -635,6 +682,7 @@ async function start() {
   }
   $("start").classList.add("hidden");
   setStatus(samples.length ? "已載入之前錄的樣本。" : "還沒有樣本，先在上面錄每個手印吧。");
+  loopStarted = true;
   loop();
 }
 
@@ -658,12 +706,8 @@ $("clearBtn").addEventListener("click", () => {
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const seal = SEALS.find((s) => s.key === e.key);
-  if (seal) startRecording(seal.id);
+  if (seal) startSession(seal.id);
   else if (e.key.toLowerCase() === "c") activateChidori();
-});
-window.addEventListener("keyup", (e) => {
-  const seal = SEALS.find((s) => s.key === e.key);
-  if (seal && seal.id === recordingSeal) stopRecording();
 });
 
 createLandmarker()
