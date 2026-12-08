@@ -113,7 +113,35 @@ function featuresFrom(detected) {
   scale ||= 1;
   const v = [];
   for (const p of pts) v.push((p.x - cx) / scale, (p.y - cy) / scale, ((p.z - cz) / scale) * 0.5);
-  return { count: sorted.length, v };
+  return { count: sorted.length, v, ext: extensionOf(v) };
+}
+
+// How straight each finger is: fingertip-to-wrist over knuckle-to-wrist
+// distance, about 1 when curled and 2 when straight. Seals with the same
+// overall outline (寅 Tiger has both hands' index and middle fingers up, 未 Ram
+// only one hand's) differ mostly here. Computed from the normalized vector,
+// so samples recorded before this existed still work.
+const FINGERS = [[4, 2], [8, 5], [12, 9], [16, 13], [20, 17]];
+const EXT_WEIGHT = 3;
+const extCache = new WeakMap();
+
+function extensionOf(v) {
+  const ext = [];
+  for (let hand = 0; hand * 63 < v.length; hand++) {
+    const at = (i) => [v[hand * 63 + i * 3], v[hand * 63 + i * 3 + 1]];
+    const [wx, wy] = at(0);
+    for (const [tip, knuckle] of FINGERS) {
+      const [tx, ty] = at(tip), [kx, ky] = at(knuckle);
+      ext.push(Math.hypot(tx - wx, ty - wy) / (Math.hypot(kx - wx, ky - wy) || 1e-6));
+    }
+  }
+  return ext;
+}
+
+function sampleExtension(sample) {
+  let ext = extCache.get(sample);
+  if (!ext) extCache.set(sample, (ext = extensionOf(sample.v)));
+  return ext;
 }
 
 function maybeRecord(features, now) {
@@ -159,6 +187,8 @@ function classify(features) {
     .map((s) => {
       let d = 0;
       for (let i = 0; i < s.v.length; i++) d += (s.v[i] - features.v[i]) ** 2;
+      const ext = sampleExtension(s);
+      for (let i = 0; i < ext.length; i++) d += EXT_WEIGHT * (ext[i] - features.ext[i]) ** 2;
       return { seal: s.seal, d };
     })
     .sort((a, b) => a.d - b.d)
