@@ -1,20 +1,18 @@
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import { SEAL_ART } from "./seals.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
 const SEALS = [
   {
-    id: "ox", label: "丑 Ox", key: "1", kanji: "丑", name: "Ox 牛",
-    steps: ["雙手手指伸直，左手在前、右手在後交疊", "右手的中指和無名指彎下來，扣在左手的指節上", "其餘六根手指保持伸直"],
+    id: "ox", label: "丑 Ox", key: "1", kanji: "丑", name: "Ox 牛"
   },
   {
-    id: "hare", label: "卯 Hare", key: "2", kanji: "卯", name: "Hare 兔",
-    steps: ["左手比「手槍」：拇指朝上、食指伸直", "右手從上方蓋住左手", "右手小指伸出來"],
+    id: "hare", label: "卯 Hare", key: "2", kanji: "卯", name: "Hare 兔"
   },
   {
-    id: "monkey", label: "申 Monkey", key: "3", kanji: "申", name: "Monkey 猴",
-    steps: ["雙手掌心相對、手指伸直併攏", "左手拇指插進右手小指和無名指之間"],
+    id: "monkey", label: "申 Monkey", key: "3", kanji: "申", name: "Monkey 猴"
   },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
@@ -490,13 +488,16 @@ function renderGuide() {
     const card = document.createElement("div");
     card.className = "card";
     const photo = photos[id]
-      ? `<img src="${photos[id]}" alt="${seal.name} 示範照">`
-      : `<div class="placeholder">錄這個手印時<br>會自動拍下示範照</div>`;
+      ? `<figure class="mine"><img src="${photos[id]}" alt="你的${seal.name}"><figcaption>你的</figcaption></figure>`
+      : "";
     card.innerHTML = `
-      <div class="photo">${photo}</div>
+      <div class="art">${SEAL_ART[id]}</div>
       <div class="text">
-        <div class="title"><span class="step">${i + 1}</span><span class="kanji">${seal.kanji}</span>${seal.name}<kbd>${seal.key}</kbd></div>
-        <ol>${seal.steps.map((t) => `<li>${t}</li>`).join("")}</ol>
+        <span class="step">${i + 1}</span>
+        <span class="kanji">${seal.kanji}</span>
+        <span class="name">${seal.name}</span>
+        <kbd>${seal.key}</kbd>
+        ${photo}
       </div>`;
     container.append(card);
   });
