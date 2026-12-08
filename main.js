@@ -320,10 +320,10 @@ function drawChidori(now) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "lighter";
 
-  const r = s * (1.2 + Math.random() * 0.2);
+  const r = s * (1.5 + Math.random() * 0.2);
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-  glow.addColorStop(0, `rgba(220, 240, 255, ${0.6 * fade})`);
-  glow.addColorStop(0.3, `rgba(110, 180, 255, ${0.25 * fade})`);
+  glow.addColorStop(0, `rgba(220, 240, 255, ${0.75 * fade})`);
+  glow.addColorStop(0.35, `rgba(110, 180, 255, ${0.3 * fade})`);
   glow.addColorStop(1, "rgba(30, 80, 255, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
@@ -336,10 +336,13 @@ function drawChidori(now) {
     if (Math.hypot(b.x - a.x, b.y - a.y) > s * 0.3) drawLightning(a, b, s * 0.3, fade * 0.5, scale, false);
   }
 
-  const bolts = 6 + Math.floor(Math.random() * 4);
+  // Spread the bolts evenly around the circle (with jitter) so they stay dense
+  // on every side instead of clumping.
+  const bolts = 16 + Math.floor(Math.random() * 6);
+  const turn = Math.random() * Math.PI * 2;
   for (let i = 0; i < bolts; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const len = s * (0.7 + Math.random() * 1.3);
+    const angle = turn + (i + Math.random() * 0.8) * (Math.PI * 2 / bolts);
+    const len = s * (0.6 + Math.random() * 1.1);
     drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.3, fade, scale);
   }
 
@@ -365,7 +368,7 @@ function drawChidori(now) {
 
   ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 + Math.random() * 0.2) * fade})`;
   ctx.beginPath();
-  ctx.arc(x, y, s * 0.12 * (0.85 + Math.random() * 0.3), 0, Math.PI * 2);
+  ctx.arc(x, y, s * 0.24 * (0.9 + Math.random() * 0.2), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
