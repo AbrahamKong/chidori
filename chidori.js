@@ -84,7 +84,7 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
 
   function activate() {
     const now = performance.now();
-    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, bolts: [], sparks: [], last: null });
+    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, hasAnchor: false, bolts: [], sparks: [], last: null });
   }
 
   const toPx = (p) => ({ x: p.x * canvas.width, y: p.y * canvas.height });
@@ -92,7 +92,14 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
   // The signer's right hand shows up on the right side of the mirrored view.
   function updateAnchor() {
     const hands = getHands();
-    if (!hands.length) return;
+    if (!hands.length) {
+      // No hand in view (say, a demo button): after a moment, hold the effect
+      // at the lower right of the frame so it still shows.
+      if (!state.hasAnchor && performance.now() - state.startedAt > 300) {
+        Object.assign(state, { x: canvas.width * 0.62, y: canvas.height * 0.62, size: canvas.height * 0.13, hasAnchor: true });
+      }
+      return;
+    }
     const hand = hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
     const palm = [0, 5, 9, 13, 17].map((i) => toPx(hand[i]));
     const x = palm.reduce((s, p) => s + p.x, 0) / palm.length;

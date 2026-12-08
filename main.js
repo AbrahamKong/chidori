@@ -48,14 +48,26 @@ const JUTSUS = [
   { id: "shuriken", name: "風遁・螺旋手裏劍", banner: "風遁・螺旋手裏劍！", sequence: ["horse", "palm"], testKey: "s", effect: "rasengan", variant: "shuriken" },
   { id: "tailed", name: "尾獸玉螺旋手裏劍", banner: "尾獸玉螺旋手裏劍！", sequence: ["horse", "twoPalms"], testKey: "t", effect: "rasengan", variant: "tailed" },
   { id: "rainbow", name: "七彩螺旋丸", banner: "七彩螺旋丸！", sequence: ["hare", "palm"], testKey: "y", effect: "rasengan", variant: "rainbow" },
+  { id: "magnet", name: "仙法・磁遁螺旋丸", banner: "仙法・磁遁螺旋丸！", sequence: ["boar", "palm"], testKey: "g", effect: "rasengan", variant: "magnet" },
+  // Naruto and Sasuke's combination: Sasuke's Chidori seals, then Naruto's
+  // two-handed Rasenshuriken.
+  {
+    id: "scorch", name: "灼遁・光輪疾風漆黑矢零式", banner: "灼遁・光輪疾風漆黑矢零式！",
+    sequence: ["ox", "hare", "monkey", "horse", "twoPalms"], testKey: "h", effect: "rasengan", variant: "scorch",
+  },
+  {
+    id: "nineTails", name: "仙法・超尾獸螺旋手裏劍", banner: "仙法・超尾獸螺旋手裏劍！",
+    sequence: ["cross", "horse", "twoPalms"], testKey: "j", effect: "rasengan", variant: "nineTails",
+  },
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
 
 // When a finished sequence is also the start of a longer one (十字印 is
 // Shadow Clone but also starts Rasengan Barrage), wait this long for the next
-// seal before firing the short one.
-const PENDING_MS = 1200;
+// seal before firing the short one. Each seal that keeps a longer one going
+// restarts the wait.
+const PENDING_MS = 1600;
 
 // Optional reference pictures numbered in zodiac order (子 = 1 ... 亥 = 12).
 // The folder is gitignored, so they only show up when running locally; the
@@ -268,13 +280,18 @@ function onSeal(seal) {
       progress[j.id] = 0;
     }
   }
+  const couldGrowPast = (n) => JUTSUS.some((k) => k.sequence.length > progress[k.id] && progress[k.id] >= n);
   const done = JUTSUS
     .filter((j) => progress[j.id] === j.sequence.length)
     .sort((a, b) => b.sequence.length - a.sequence.length)[0];
   if (done) {
-    const couldGrow = JUTSUS.some((k) => k.sequence.length > progress[k.id] && progress[k.id] >= done.sequence.length);
-    if (couldGrow) pending = { jutsu: done, at: now };
+    if (couldGrowPast(done.sequence.length)) pending = { jutsu: done, at: now };
     else activateJutsu(done);
+  } else if (pending) {
+    // Still heading for something longer: keep waiting. Otherwise the chain
+    // broke, so fire the short jutsu now.
+    if (couldGrowPast(pending.jutsu.sequence.length)) pending.at = now;
+    else activateJutsu(pending.jutsu);
   }
   renderSequence();
 }
@@ -308,6 +325,9 @@ const RASENGAN_SOUND = {
   shuriken: { pitch: 1.2, whistle: true },
   tailed: { pitch: 0.5, whistle: true },
   rainbow: { pitch: 1.3 },
+  magnet: { pitch: 0.8 },
+  scorch: { pitch: 0.45, whistle: true },
+  nineTails: { pitch: 0.7, whistle: true },
 };
 
 function activateJutsu(jutsu) {
@@ -917,7 +937,10 @@ window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const seal = SEALS.find((s) => s.key === e.key);
   const jutsu = JUTSUS.find((j) => j.testKey === e.key.toLowerCase());
-  if (seal) startSession(seal.id);
+  if (e.key === " " && rasengan.active) {
+    e.preventDefault();
+    rasengan.throwNow();
+  } else if (seal) startSession(seal.id);
   else if (jutsu) activateJutsu(jutsu);
 });
 

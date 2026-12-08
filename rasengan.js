@@ -1,18 +1,34 @@
 // 螺旋丸 (Rasengan) and its variants: spinning spheres of chakra held in the
-// hands.
+// hands, which can be thrown.
 //
 // A ball is a translucent sphere with a bright rim. Inside it, swirl strokes
 // race around on orbits tilted at different angles, which reads as a 3D ball
 // spinning in every direction; a few wind rings orbit just outside. Each ball
 // is drawn twice: crisp, and onto an offscreen layer that is blurred back on
-// as bloom. Variants change the size, the colors, add orbiting moons or
-// shuriken blades, or put a ball in each shadow clone's hand.
+// as bloom. Variants change the size and colors, add orbiting moons, shuriken
+// blades, black flames, sand and a sealing ring, put a ball in each shadow
+// clone's hand, or hold nine shuriken at once.
+//
+// Swinging the hand fast or pushing it toward the camera throws the ball: it
+// leaves the hand, flies on, and bursts.
 
 const DURATION_MS = 10000;
 const SWIRLS = 34;
+const SMALL_SWIRLS = 14;
 const RINGS = 3;
 const MOONS = 3;
 const BLADES = 4;
+const SAND = 90;
+
+// Throwing: needs the ball fully formed, then a hand moving faster than this
+// many palm sizes per second, or growing this much (moving toward the camera)
+// within the look-back window.
+const THROW_READY_S = 0.8;
+const THROW_SPEED = 7;
+const THROW_PUSH = 1.35;
+const THROW_WINDOW_MS = 160;
+const FLIGHT_S = 0.75;
+const BURST_S = 0.9;
 
 const supportsFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
@@ -20,6 +36,7 @@ const rgba = ([r, g, b], a) => `rgba(${r}, ${g}, ${b}, ${a})`;
 // Stroke widths grow with the ball, but only up to a point, so a huge ball
 // still has fine swirls.
 const strokeScale = (R) => Math.min(R, 70) / 50;
+const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 
 function hslToRgb(h, s, l) {
   h = ((h % 360) + 360) % 360 / 360;
@@ -30,8 +47,20 @@ function hslToRgb(h, s, l) {
   return [f(0), f(8), f(4)];
 }
 
-// Body gradient stops (inside to rim), then swirl, bloom, haze, scene light
-// and shuriken blade colors.
+// A palette built around one color: body gradient stops (inside to rim), then
+// swirl, bloom, haze, scene light and shuriken blade colors.
+function paletteFrom(base) {
+  const light = mix(base, [255, 255, 255], 0.6);
+  return {
+    body: [[...mix(base, [255, 255, 255], 0.85), 0.95], [...light, 0.75], [...mix(base, [0, 0, 0], 0.2), 0.55], [...light, 0.8]],
+    swirl: mix(base, [255, 255, 255], 0.75),
+    glow: base,
+    haze: light,
+    ambient: base,
+    blade: mix(base, [255, 255, 255], 0.8),
+  };
+}
+
 const BLUE = {
   body: [[240, 250, 255, 0.95], [150, 205, 255, 0.75], [60, 130, 240, 0.55], [170, 220, 255, 0.8]],
   swirl: [225, 242, 255],
@@ -51,6 +80,33 @@ const DARK = {
   blade: [255, 150, 70],
 };
 
+// Magnet Release (Shukaku's sand): golden sand.
+const SAND_GOLD = paletteFrom([215, 170, 90]);
+
+// Scorch Release: a black core wreathed in Kagutsuchi's black flames, with the
+// Rasenshuriken's pale blue blades.
+const SCORCH = {
+  body: [[20, 8, 30, 0.97], [60, 20, 90, 0.95], [120, 60, 200, 0.85], [200, 170, 255, 0.9]],
+  swirl: [200, 175, 255],
+  glow: [140, 80, 255],
+  haze: [170, 130, 255],
+  ambient: [120, 70, 230],
+  blade: [215, 235, 255],
+};
+
+// One color per tailed beast, one to nine.
+const TAILED_BEASTS = [
+  [230, 190, 110], // 守鶴 sand
+  [80, 140, 255], // 又旅 blue flame
+  [90, 220, 210], // 磯撫 water
+  [255, 80, 30], // 孫悟空 lava
+  [255, 215, 230], // 穆王 steam
+  [190, 255, 120], // 犀犬 bubbles
+  [60, 220, 90], // 重明 scales
+  [150, 90, 220], // 牛鬼 ink
+  [255, 150, 40], // 九喇嘛 fox
+].map(paletteFrom);
+
 function rainbowPalette(t) {
   const h = t * 80;
   return {
@@ -65,14 +121,19 @@ function rainbowPalette(t) {
 
 // size: ball radius in palm sizes. twoHands: sit between both hands when both
 // are visible. clones: also put a ball in every shadow clone's hand.
+// bladeSize: shuriken blade reach in ball radii. autoThrow: seconds before
+// the jutsu throws itself.
 export const VARIANTS = {
   rasengan: { size: 0.85, palette: BLUE },
   big: { size: 2.6, palette: BLUE, twoHands: true },
   barrage: { size: 0.85, palette: BLUE, clones: true },
   planetary: { size: 1.3, palette: BLUE, twoHands: true, moons: true },
-  shuriken: { size: 0.8, palette: BLUE, shuriken: true },
-  tailed: { size: 0.9, palette: DARK, shuriken: true },
+  shuriken: { size: 0.8, palette: BLUE, shuriken: true, bladeSize: 5.3 },
+  tailed: { size: 0.9, palette: DARK, shuriken: true, bladeSize: 4.6 },
   rainbow: { size: 0.95, palette: BLUE, rainbow: true },
+  magnet: { size: 1, palette: SAND_GOLD, sand: true, seal: true },
+  scorch: { size: 1.3, palette: SCORCH, twoHands: true, shuriken: true, bladeSize: 5, blackFlames: true, autoThrow: 2.6 },
+  nineTails: { size: 0.55, palette: BLUE, twoHands: true, nine: true, shuriken: true, bladeSize: 3.4, autoThrow: 3 },
 };
 
 function randomOrbits(count, minR, maxR) {
@@ -99,9 +160,33 @@ function strokeOrbit(c, o, R, a0, span) {
   c.stroke();
 }
 
+// A tongue of Amaterasu-style black flame: pointed at the top, round at the
+// bottom, black inside with a purple glowing edge.
+function flameSprite() {
+  const c = document.createElement("canvas");
+  c.width = 48;
+  c.height = 96;
+  const g = c.getContext("2d");
+  g.shadowColor = "rgba(150, 60, 220, 0.9)";
+  g.shadowBlur = 10;
+  g.beginPath();
+  g.moveTo(24, 6);
+  g.bezierCurveTo(30, 30, 42, 46, 40, 66);
+  g.bezierCurveTo(38, 84, 10, 84, 8, 66);
+  g.bezierCurveTo(6, 46, 18, 30, 24, 6);
+  const grad = g.createLinearGradient(0, 6, 0, 84);
+  grad.addColorStop(0, "rgba(70, 20, 110, 0.85)");
+  grad.addColorStop(0.5, "rgba(15, 4, 25, 0.95)");
+  grad.addColorStop(1, "rgba(5, 0, 10, 0.95)");
+  g.fillStyle = grad;
+  g.fill();
+  return c;
+}
+
 export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEnd }) {
   const glow = document.createElement("canvas");
   const gctx = glow.getContext("2d");
+  const blackFlame = flameSprite();
   const state = {
     active: false,
     variant: VARIANTS.rasengan,
@@ -111,8 +196,12 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     x: 0,
     y: 0,
     size: 60,
+    history: [],
     swirls: [],
     rings: [],
+    sand: [],
+    flames: [],
+    thrown: null,
   };
 
   function activate(name = "rasengan") {
@@ -122,8 +211,13 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       variant: VARIANTS[name] || VARIANTS.rasengan,
       startedAt: now,
       until: now + DURATION_MS,
+      hasAnchor: false,
+      history: [],
       swirls: randomOrbits(SWIRLS, 0.25, 0.98),
       rings: randomOrbits(RINGS, 1.12, 1.3),
+      sand: randomOrbits(SAND, 1.05, 1.6),
+      flames: [],
+      thrown: null,
     });
   }
 
@@ -149,9 +243,16 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
 
   // One-handed balls sit on the signer's right hand (the right side of the
   // mirrored view); two-handed ones sit between the hands.
-  function updateAnchor() {
+  function updateAnchor(now) {
     const hands = getHands();
-    if (!hands.length) return;
+    if (!hands.length) {
+      // No hand in view (say, a demo button): after a moment, hold the effect
+      // at the lower right of the frame so it still shows.
+      if (!state.hasAnchor && performance.now() - state.startedAt > 300) {
+        Object.assign(state, { x: canvas.width * 0.62, y: canvas.height * 0.62, size: canvas.height * 0.13, hasAnchor: true });
+      }
+      return;
+    }
     let target;
     if (state.variant.twoHands && hands.length >= 2) {
       const [a, b] = hands.slice(0, 2).map(palmOf);
@@ -166,20 +267,51 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     } else {
       Object.assign(state, { ...target, hasAnchor: true });
     }
+    state.history.push({ x: target.x, y: target.y, size: target.size, at: now });
+    state.history = state.history.filter((h) => now - h.at <= THROW_WINDOW_MS);
+  }
+
+  // A fast swing throws the ball that way; a push toward the camera throws it
+  // at the viewer, so it grows as it flies.
+  function detectThrow(now, t) {
+    if (state.thrown || t < THROW_READY_S || state.history.length < 3) return;
+    const first = state.history[0], last = state.history[state.history.length - 1];
+    const dt = (last.at - first.at) / 1000;
+    if (dt <= 0) return;
+    const vx = (last.x - first.x) / dt, vy = (last.y - first.y) / dt;
+    const speed = Math.hypot(vx, vy) / state.size;
+    const push = last.size / first.size;
+    if (speed > THROW_SPEED) throwBall(now, vx * 1.4, vy * 1.4, 0.4);
+    else if (push > THROW_PUSH) throwBall(now, vx, vy, 2.2);
+  }
+
+  // grow: how fast the ball swells per second (toward the camera).
+  function throwBall(now, vx, vy, grow) {
+    if (!state.active || state.thrown || !state.hasAnchor) return;
+    state.thrown = { at: now, x: state.x, y: state.y, vx, vy, grow, burstAt: now + FLIGHT_S * 1000 };
+    state.until = Math.min(state.until, state.thrown.burstAt + BURST_S * 1000);
+  }
+
+  // Throw toward the middle of the frame and the camera (keyboard, autoThrow).
+  function throwNow() {
+    if (!state.active || !state.hasAnchor) return;
+    const W = canvas.width, H = canvas.height;
+    throwBall(performance.now(), (W / 2 - state.x) / FLIGHT_S, (H / 2 - state.y) / FLIGHT_S, 1.6);
   }
 
   function swirlColor(pal, i, t) {
     return pal.swirl || hslToRgb(i * (360 / SWIRLS) + t * 200, 1, 0.58);
   }
 
-  function drawSwirls(c, R, t, alpha, widthScale, pal, useGlow) {
+  function drawSwirls(c, R, t, alpha, widthScale, pal, useGlow, count = SWIRLS) {
     c.lineCap = "round";
-    state.swirls.forEach((o, i) => {
+    for (let i = 0; i < count; i++) {
+      const o = state.swirls[i];
       c.strokeStyle = rgba(useGlow ? pal.glow : swirlColor(pal, i, t), 1);
       c.globalAlpha = alpha * (0.45 + 0.55 * (1 - o.r));
       c.lineWidth = o.width * widthScale;
       strokeOrbit(c, o, R, o.phase + t * o.speed, o.span);
-    });
+    }
     c.strokeStyle = rgba(useGlow ? pal.glow : pal.blade, 1);
     for (const o of state.rings) {
       c.globalAlpha = alpha * 0.7;
@@ -191,7 +323,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
 
   // Rasenshuriken blades: curved wedges spinning fast in a slightly tilted
   // plane, with a faint ring where their tips blur together.
-  function drawBlades(c, R, t, alpha, color) {
+  function drawBlades(c, R, t, alpha, color, reach) {
     c.save();
     c.rotate(-0.25);
     c.scale(1, 0.55);
@@ -201,8 +333,8 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       const p = (ang, r) => [Math.cos(ang) * r, Math.sin(ang) * r];
       c.beginPath();
       c.moveTo(...p(a - 0.25, R * 0.9));
-      c.quadraticCurveTo(...p(a + 0.1, R * 2.2), ...p(a + 0.45, R * 3.3));
-      c.quadraticCurveTo(...p(a + 0.05, R * 1.9), ...p(a + 0.3, R * 0.9));
+      c.quadraticCurveTo(...p(a + 0.1, R * reach * 0.66), ...p(a + 0.45, R * reach));
+      c.quadraticCurveTo(...p(a + 0.05, R * reach * 0.57), ...p(a + 0.3, R * 0.9));
       c.closePath();
       c.fillStyle = rgba(color, 0.55 * alpha);
       c.fill();
@@ -210,7 +342,42 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     c.lineWidth = R * 0.08;
     c.strokeStyle = rgba(color, 0.25 * alpha);
     c.beginPath();
-    c.arc(0, 0, R * 3.2, 0, Math.PI * 2);
+    c.arc(0, 0, R * reach * 0.97, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  // Magnet Release: sand grains on wide orbits around the ball.
+  function drawSand(c, R, t, alpha, color) {
+    c.fillStyle = rgba(color, 0.9 * alpha);
+    for (const o of state.sand) {
+      const a = o.phase + t * o.speed * 0.35;
+      const px = Math.cos(a) * o.r * R, py = Math.sin(a) * o.r * R * o.squash;
+      const x = px * Math.cos(o.tilt) - py * Math.sin(o.tilt);
+      const y = px * Math.sin(o.tilt) + py * Math.cos(o.tilt);
+      c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+    }
+  }
+
+  // A slowly turning ring of 封 (seal) characters.
+  function drawSealRing(c, R, t, alpha, color) {
+    c.save();
+    c.rotate(t * 0.6);
+    c.fillStyle = rgba(color, 0.85 * alpha);
+    c.font = `700 ${Math.max(10, R * 0.32)}px sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (let i = 0; i < 8; i++) {
+      c.save();
+      c.rotate((i * Math.PI * 2) / 8);
+      c.fillText("封", 0, -R * 1.85);
+      c.restore();
+    }
+    c.lineWidth = Math.max(1, R * 0.03);
+    c.strokeStyle = rgba(color, 0.5 * alpha);
+    c.beginPath();
+    c.arc(0, 0, R * 1.6, 0, Math.PI * 2);
+    c.arc(0, 0, R * 2.1, 0, Math.PI * 2);
     c.stroke();
     c.restore();
   }
@@ -229,111 +396,242 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     c.fill();
   }
 
-  // Every ball to draw this frame, back to front: { x, y, R, alpha }.
-  function ballsFor(t, R, fade) {
-    const { x, y } = state;
-    const balls = [{ x, y, R, alpha: fade, z: 0 }];
-    if (state.variant.moons) {
+  // Where the main ball is now: on the hand, or flying after a throw.
+  function mainBall(now, R) {
+    const th = state.thrown;
+    if (!th) return { x: state.x, y: state.y, R };
+    const s = Math.min(FLIGHT_S, (now - th.at) / 1000);
+    return { x: th.x + th.vx * s, y: th.y + th.vy * s, R: R * (1 + th.grow * s) };
+  }
+
+  // Every ball to draw this frame, back to front:
+  // { x, y, R, alpha, z, pal, main, swirls }.
+  function ballsFor(now, t, R, fade, pal) {
+    const v = state.variant;
+    const m = mainBall(now, R);
+    const th = state.thrown;
+    const flying = th ? clamp01((now - th.at) / 1000 / FLIGHT_S) : 0;
+    const balls = [];
+
+    if (v.nine) {
+      // Nine shuriken on an arc over the hands, converging when thrown.
+      const W = canvas.width;
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI * (1.1 + (i / 8) * 0.8);
+        const spread = W * 0.33 * (1 - flying);
+        balls.push({
+          x: m.x + Math.cos(a) * spread, y: m.y + Math.sin(a) * spread * 0.75 + W * 0.1 * (1 - flying),
+          R: m.R, alpha: fade, z: 0, pal: TAILED_BEASTS[i], main: true, swirls: SMALL_SWIRLS,
+        });
+      }
+      return balls;
+    }
+
+    balls.push({ ...m, alpha: fade, z: 0, pal, main: true, swirls: SWIRLS });
+    if (v.moons) {
       for (let i = 0; i < MOONS; i++) {
         const a = t * 2.6 + (i * Math.PI * 2) / MOONS;
         // Orbit on a tilted ellipse; z tells whether a moon is behind the ball.
-        const ox = Math.cos(a) * R * 2.1, oy = Math.sin(a) * R * 0.7;
-        balls.push({ x: x + ox * 0.97 - oy * 0.26, y: y + ox * 0.26 + oy * 0.97, R: R * 0.38, alpha: fade, z: Math.sin(a) });
+        const ox = Math.cos(a) * m.R * 2.1, oy = Math.sin(a) * m.R * 0.7;
+        balls.push({
+          x: m.x + ox * 0.97 - oy * 0.26, y: m.y + ox * 0.26 + oy * 0.97,
+          R: m.R * 0.38, alpha: fade, z: Math.sin(a), pal, swirls: SMALL_SWIRLS,
+        });
       }
     }
-    if (state.variant.clones && getCloneTransforms) {
+    if (v.clones && getCloneTransforms) {
       for (const tr of getCloneTransforms()) {
-        if (tr.alpha > 0) balls.push({ x: tr.ox + x * tr.s, y: tr.oy + y * tr.s, R: R * tr.s, alpha: fade * tr.alpha, z: -1 });
+        const a = fade * tr.alpha * (1 - flying);
+        if (a > 0) balls.push({ x: tr.ox + state.x * tr.s, y: tr.oy + state.y * tr.s, R: R * tr.s, alpha: a, z: -1, pal, swirls: SWIRLS });
       }
     }
     return balls.sort((a, b) => a.z - b.z);
+  }
+
+  // Kagutsuchi's black flames licking off the ball and blades.
+  function updateFlames(dt, balls) {
+    const main = balls.find((b) => b.main);
+    if (main) {
+      for (let i = 0; i < 9; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = main.R * (0.85 + Math.random() * (state.variant.bladeSize || 1.5) * 0.4);
+        state.flames.push({
+          x: main.x + Math.cos(a) * r, y: main.y + Math.sin(a) * r * 0.55,
+          vx: (Math.random() - 0.5) * main.R * 0.5, vy: -main.R * (1.2 + Math.random() * 1.2),
+          size: main.R * (0.1 + Math.random() * 0.14), life: 1, sway: Math.random() * 10,
+        });
+      }
+    }
+    // Tongues rise, sway, and shrink to a point as they burn out.
+    state.flames = state.flames.filter((f) => {
+      f.x += (f.vx + Math.sin(f.sway + f.life * 12) * f.size * 1.5) * dt;
+      f.y += f.vy * dt;
+      f.life -= dt * 3;
+      return f.life > 0;
+    });
+  }
+
+  function drawBurst(now, balls, W, H) {
+    const th = state.thrown;
+    if (!th || now < th.burstAt) return;
+    const k = clamp01((now - th.burstAt) / (BURST_S * 1000));
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = rgba(balls[0].pal.haze, 0.5 * (1 - k) ** 2);
+    ctx.fillRect(0, 0, W, H);
+    for (const b of balls) {
+      // A bright core that fades, two shockwave rings, and rays of wind.
+      const core = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.R * (2 + k * 3));
+      core.addColorStop(0, rgba(b.pal.haze, 0.9 * (1 - k)));
+      core.addColorStop(1, rgba(b.pal.glow, 0));
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.R * (2 + k * 3), 0, Math.PI * 2);
+      ctx.fill();
+      for (const [delay, grow] of [[0, 5], [0.15, 7]]) {
+        const kk = clamp01((k - delay) / (1 - delay));
+        const r = b.R * (1.5 + kk * grow);
+        ctx.lineWidth = b.R * 0.18 * (1 - kk);
+        ctx.strokeStyle = rgba(b.pal.glow, 0.9 * (1 - kk));
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, r, r * 0.7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.lineWidth = Math.max(1, b.R * 0.025);
+      ctx.strokeStyle = rgba(b.pal.blade, 0.7 * (1 - k));
+      for (let i = 0; i < 28; i++) {
+        // Golden-angle spacing with uneven lengths, so the rays look scattered.
+        const a = i * 2.39996;
+        const r0 = b.R * (1 + k * (2.5 + (i % 5) * 0.6)), r1 = r0 + b.R * (0.6 + ((i * 7) % 5) * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0 * 0.7);
+        ctx.lineTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1 * 0.7);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function draw(now) {
     if (!state.active) return;
     if (now > state.until) {
       state.active = false;
+      state.flames = [];
       onEnd();
       return;
     }
-    updateAnchor();
-    if (!state.hasAnchor) return;
-
     const v = state.variant;
-    const pal = v.rainbow ? rainbowPalette((now - state.startedAt) / 1000) : v.palette;
-    const W = canvas.width, H = canvas.height;
     const t = (now - state.startedAt) / 1000;
-    // The ball spins up from a point over the first half second.
+    if (!state.thrown) updateAnchor(now);
+    if (!state.hasAnchor) return;
+    if (v.autoThrow && t > v.autoThrow) throwNow();
+    detectThrow(now, t);
+
+    const pal = v.rainbow ? rainbowPalette(t) : v.palette;
+    const W = canvas.width, H = canvas.height;
+    const th = state.thrown;
+    // The ball spins up from a point, and vanishes into the burst.
     const grow = clamp01(t / (v.size > 2 ? 0.9 : 0.5));
-    const fade = clamp01((state.until - now) / 500);
+    const bursting = th && now >= th.burstAt;
+    const fade = bursting ? 0 : clamp01((state.until - now) / 500);
     const R = Math.max(state.size, 20) * v.size * (0.15 + 0.85 * grow) * (0.97 + Math.random() * 0.06);
-    const balls = ballsFor(t, R, fade);
+    const balls = ballsFor(now, t, R, fade, pal);
+    const main = balls.find((b) => b.main) || balls[0];
+
+    if (v.blackFlames) updateFlames(1 / 60, bursting ? [] : balls);
 
     // Light on the scene around the main ball.
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    const reach = R * (v.shuriken ? 9 : 5);
-    const ambient = ctx.createRadialGradient(state.x, state.y, 0, state.x, state.y, reach);
+    const reach = main.R * (v.shuriken ? (v.bladeSize || 4) * 2 : 5);
+    const ambient = ctx.createRadialGradient(main.x, main.y, 0, main.x, main.y, reach);
     ambient.addColorStop(0, rgba(pal.ambient, 0.3 * fade));
     ambient.addColorStop(1, rgba(pal.ambient, 0));
     ctx.fillStyle = ambient;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    // Bloom layer at half resolution.
-    const gw = Math.ceil(W / 2), gh = Math.ceil(H / 2);
-    if (glow.width !== gw || glow.height !== gh) {
-      glow.width = gw;
-      glow.height = gh;
-    }
-    gctx.setTransform(1, 0, 0, 1, 0, 0);
-    gctx.clearRect(0, 0, gw, gh);
-    gctx.globalCompositeOperation = "lighter";
-    for (const b of balls) {
-      const scale = strokeScale(b.R);
-      gctx.setTransform(0.5, 0, 0, 0.5, b.x * 0.5, b.y * 0.5);
-      const haze = gctx.createRadialGradient(0, 0, 0, 0, 0, b.R * 1.3);
-      haze.addColorStop(0, rgba(pal.haze, b.alpha));
-      haze.addColorStop(1, rgba(pal.glow, 0));
-      gctx.fillStyle = haze;
-      gctx.beginPath();
-      gctx.arc(0, 0, b.R * 1.3, 0, Math.PI * 2);
-      gctx.fill();
-      drawSwirls(gctx, b.R, t, b.alpha, 4 * scale, pal, true);
-      if (v.shuriken && b.z === 0) drawBlades(gctx, b.R, t, b.alpha, pal.glow);
-    }
+    if (!bursting) {
+      // Bloom layer at half resolution.
+      const gw = Math.ceil(W / 2), gh = Math.ceil(H / 2);
+      if (glow.width !== gw || glow.height !== gh) {
+        glow.width = gw;
+        glow.height = gh;
+      }
+      gctx.setTransform(1, 0, 0, 1, 0, 0);
+      gctx.clearRect(0, 0, gw, gh);
+      gctx.globalCompositeOperation = "lighter";
+      for (const b of balls) {
+        const scale = strokeScale(b.R);
+        gctx.setTransform(0.5, 0, 0, 0.5, b.x * 0.5, b.y * 0.5);
+        const haze = gctx.createRadialGradient(0, 0, 0, 0, 0, b.R * 1.3);
+        haze.addColorStop(0, rgba(b.pal.haze, b.alpha));
+        haze.addColorStop(1, rgba(b.pal.glow, 0));
+        gctx.fillStyle = haze;
+        gctx.beginPath();
+        gctx.arc(0, 0, b.R * 1.3, 0, Math.PI * 2);
+        gctx.fill();
+        drawSwirls(gctx, b.R, t, b.alpha, 4 * scale, b.pal, true, b.swirls);
+        if (v.shuriken && b.main) drawBlades(gctx, b.R, t, b.alpha, b.pal.glow, v.bladeSize);
+      }
 
-    const mainScale = strokeScale(R);
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    if (supportsFilter) {
-      ctx.filter = `blur(${8 * mainScale}px)`;
-      ctx.drawImage(glow, 0, 0, W, H);
-      ctx.filter = `blur(${24 * mainScale}px)`;
-      ctx.drawImage(glow, 0, 0, W, H);
-      ctx.filter = "none";
-    } else {
-      ctx.globalAlpha = 0.6;
-      ctx.drawImage(glow, 0, 0, W, H);
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-
-    // The balls themselves, back to front.
-    for (const b of balls) {
+      const mainScale = strokeScale(main.R);
       ctx.save();
-      ctx.translate(b.x, b.y);
-      drawBody(ctx, b.R, b.alpha, pal);
       ctx.globalCompositeOperation = "lighter";
-      drawSwirls(ctx, b.R, t, 0.9 * b.alpha, 1.6 * strokeScale(b.R), pal, false);
-      if (v.shuriken && b.z === 0) drawBlades(ctx, b.R, t, b.alpha, pal.blade);
+      if (supportsFilter) {
+        ctx.filter = `blur(${8 * mainScale}px)`;
+        ctx.drawImage(glow, 0, 0, W, H);
+        ctx.filter = `blur(${24 * mainScale}px)`;
+        ctx.drawImage(glow, 0, 0, W, H);
+        ctx.filter = "none";
+      } else {
+        ctx.globalAlpha = 0.6;
+        ctx.drawImage(glow, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
     }
+
+    // Black flames sit behind the ball so its light shows through their gaps.
+    // Many small tongues, leaning with their sway and blurred together, read
+    // as one mass of fire rather than separate drops.
+    if (state.flames.length) {
+      ctx.save();
+      if (supportsFilter) ctx.filter = `blur(${Math.max(1, main.R * 0.05)}px)`;
+      for (const f of state.flames) {
+        const w = f.size * (0.5 + 0.5 * f.life), h = f.size * 2.6 * (0.4 + 0.6 * f.life);
+        ctx.globalAlpha = Math.min(1, f.life * 2);
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(Math.sin(f.sway + f.life * 12) * 0.35);
+        ctx.drawImage(blackFlame, -w, -h * 1.4, w * 2, h * 2);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    if (!bursting) {
+      // The balls themselves, back to front.
+      for (const b of balls) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        drawBody(ctx, b.R, b.alpha, b.pal);
+        ctx.globalCompositeOperation = "lighter";
+        drawSwirls(ctx, b.R, t, 0.9 * b.alpha, 1.6 * strokeScale(b.R), b.pal, false, b.swirls);
+        if (v.shuriken && b.main) drawBlades(ctx, b.R, t, b.alpha, b.pal.blade, v.bladeSize);
+        if (v.sand && b.main) drawSand(ctx, b.R, t, b.alpha, b.pal.blade);
+        if (v.seal && b.main) drawSealRing(ctx, b.R, t, b.alpha, b.pal.blade);
+        ctx.restore();
+      }
+    }
+
+    drawBurst(now, balls, W, H);
   }
 
   return {
     activate,
     draw,
+    throwNow,
     get active() {
       return state.active;
     },
