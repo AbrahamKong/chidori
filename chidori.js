@@ -16,7 +16,7 @@ const supportsFilter = typeof CanvasRenderingContext2D !== "undefined" && "filte
 
 // Midpoint displacement: split each segment and push its midpoint sideways,
 // halving the push each pass.
-function boltPath(a, b, roughness, passes = 5) {
+export function boltPath(a, b, roughness, passes = 5) {
   let pts = [a, b];
   let offset = roughness;
   for (let pass = 0; pass < passes; pass++) {

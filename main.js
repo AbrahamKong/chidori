@@ -4,6 +4,8 @@ import { createShadowClone } from "./clone.js";
 import { createFireball } from "./fire.js";
 import { createChidori } from "./chidori.js";
 import { createRasengan } from "./rasengan.js";
+import { createSummoning } from "./summon.js";
+import { createKirin } from "./kirin.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -30,6 +32,10 @@ const SEALS = [
   { id: "tiger", label: "寅 Tiger", key: "9", kanji: "寅", name: "Tiger 虎" },
   { id: "palm", label: "張開手掌 Palm", key: "p", kanji: "掌", name: "單手張開手掌" },
   { id: "twoPalms", label: "雙手張開 Two Palms", key: "o", kanji: "雙", name: "雙手張開手掌" },
+  { id: "rat", label: "子 Rat", key: "q", kanji: "子", name: "Rat 鼠" },
+  { id: "dragon", label: "辰 Dragon", key: "w", kanji: "辰", name: "Dragon 龍" },
+  { id: "bird", label: "酉 Bird", key: "e", kanji: "酉", name: "Bird 雞" },
+  { id: "dog", label: "戌 Dog", key: "d", kanji: "戌", name: "Dog 狗" },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
@@ -59,6 +65,14 @@ const JUTSUS = [
     id: "nineTails", name: "仙法・超尾獸螺旋手裏劍", banner: "仙法・超尾獸螺旋手裏劍！",
     sequence: ["cross", "horse", "twoPalms"], testKey: "j", effect: "rasengan", variant: "nineTails",
   },
+  {
+    id: "phoenix", name: "火遁・鳳仙火之術", banner: "火遁・鳳仙火之術！",
+    sequence: ["rat", "tiger", "dog", "ox", "hare", "tiger"], testKey: "k", effect: "fireball", variant: "phoenix",
+  },
+  { id: "summon", name: "通靈之術", banner: "通靈之術！", sequence: ["boar", "dog", "bird", "monkey", "ram"], testKey: "l" },
+  // Kirin is lightning called down from the sky: the Dragon seal, then
+  // Chidori's seals.
+  { id: "kirin", name: "雷遁・麒麟", banner: "雷遁・麒麟！", sequence: ["dragon", "ox", "hare", "monkey"], testKey: "i" },
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
@@ -72,7 +86,7 @@ const PENDING_MS = 1600;
 // Optional reference pictures numbered in zodiac order (子 = 1 ... 亥 = 12).
 // The folder is gitignored, so they only show up when running locally; the
 // public site falls back to the drawings in seals.js.
-const LOCAL_SEAL_IMAGES = { ox: 2, tiger: 3, hare: 4, snake: 6, horse: 7, ram: 8, monkey: 9, boar: 12 };
+const LOCAL_SEAL_IMAGES = { rat: 1, ox: 2, tiger: 3, hare: 4, dragon: 5, snake: 6, horse: 7, ram: 8, monkey: 9, bird: 10, dog: 11, boar: 12 };
 
 const STORAGE_KEY = "chidori-samples-v2";
 const PHOTO_KEY = "chidori-photos-v2";
@@ -340,8 +354,13 @@ function activateJutsu(jutsu) {
   if (jutsu.effect === "chidori") activateChidori();
   else if (jutsu.effect === "clone") shadowClone.activate();
   else if (jutsu.effect === "fireball") {
-    fireball.activate();
+    fireball.activate(jutsu.variant);
     sound.roar();
+  } else if (jutsu.effect === "summon") {
+    summoning.activate();
+  } else if (jutsu.effect === "kirin") {
+    kirin.activate();
+    sound.storm();
   } else {
     if (jutsu.variant === "barrage") shadowClone.activate();
     rasengan.activate(jutsu.variant);
@@ -368,6 +387,39 @@ const rasengan = createRasengan({
     sound.humStop();
     effectEnded("rasengan");
   },
+});
+
+function shake(ms) {
+  canvas.classList.add("shake");
+  setTimeout(() => {
+    if (!chidori.active) canvas.classList.remove("shake");
+  }, ms);
+}
+
+const summoning = createSummoning({
+  canvas,
+  ctx,
+  onBurst: () => {
+    sound.thump();
+    shake(450);
+  },
+  onEnd: () => effectEnded("summon"),
+});
+
+// Kirin strikes the signer's right hand, or the middle of the frame.
+const kirin = createKirin({
+  canvas,
+  ctx,
+  getTarget: () => {
+    if (!hands.length) return { x: canvas.width * 0.55, y: canvas.height * 0.6 };
+    const hand = hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
+    return toPx(hand[9]);
+  },
+  onStrike: (main) => {
+    sound.thunder(main);
+    shake(main ? 600 : 250);
+  },
+  onEnd: () => effectEnded("kirin"),
 });
 
 const fireball = createFireball({
@@ -603,7 +655,71 @@ const sound = (() => {
     for (const node of sources) node.stop(t + 0.35);
   }
 
-  return { ensure, start, stop, poof, roar, humStart, humStop };
+  // Summoning: a deep thud as the palm hits the ground, then the smoke poof.
+  function thump() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.9, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.55);
+    poof();
+  }
+
+  // Kirin: the storm's low rumble as the clouds gather.
+  function storm() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(5);
+    const lowpass = ac.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 180;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.8, now + 1.2);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 5);
+    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.start(now);
+    src.stop(now + 5);
+  }
+
+  // A thunderclap: a sharp crack, then a rolling boom.
+  function thunder(big) {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const crack = ac.createBufferSource();
+    crack.buffer = noise(0.3);
+    const highpass = ac.createBiquadFilter();
+    highpass.type = "highpass";
+    highpass.frequency.value = 1500;
+    const crackGain = ac.createGain();
+    crackGain.gain.setValueAtTime(big ? 1 : 0.5, now);
+    crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    crack.connect(highpass).connect(crackGain).connect(ac.destination);
+    crack.start(now);
+    crack.stop(now + 0.3);
+
+    const boom = ac.createBufferSource();
+    boom.buffer = noise(2.5);
+    const lowpass = ac.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.setValueAtTime(600, now);
+    lowpass.frequency.exponentialRampToValueAtTime(120, now + 2);
+    const boomGain = ac.createGain();
+    boomGain.gain.setValueAtTime(big ? 1 : 0.4, now + 0.02);
+    boomGain.gain.exponentialRampToValueAtTime(0.001, now + (big ? 2.4 : 1.2));
+    boom.connect(lowpass).connect(boomGain).connect(ac.destination);
+    boom.start(now);
+    boom.stop(now + 2.5);
+  }
+
+  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder };
 })();
 
 // ---------- rendering ----------
@@ -859,6 +975,8 @@ function loop() {
   chidori.draw(now);
   rasengan.draw(now);
   fireball.draw(now);
+  kirin.draw(now);
+  summoning.draw(now);
 }
 
 async function createWithFallback(Task, fileset, options) {

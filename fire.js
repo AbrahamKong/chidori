@@ -1,5 +1,7 @@
 // 火遁・豪火球之術 (Great Fireball): fire is blown out of the signer's mouth
-// toward the camera and rolls up into a huge fireball.
+// toward the camera and rolls up into a huge fireball. The "phoenix" mode is
+// 火遁・鳳仙火之術 (Phoenix Flower): a fan of small fireballs spat out one after
+// another.
 //
 // Each flame particle has a depth: 0 at the mouth, 1 at the camera. Projected
 // with perspective, particles grow and spread as they come closer, so the fire
@@ -8,7 +10,9 @@
 // light. The mouth comes from MediaPipe face detection; without it the fire
 // starts a little above the middle of the frame.
 
-const DURATION_MS = 6500;
+const DURATION_MS = { fireball: 6500, phoenix: 4600 };
+const PHOENIX_BALLS = 7;
+const PHOENIX_EVERY_MS = 110;
 const JET_UNTIL_MS = 4300;
 const BALL_FROM_MS = 900;
 const MAX_FLAMES = 1400;
@@ -69,9 +73,22 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     smoke: [],
   };
 
-  function activate() {
+  function activate(mode = "fireball") {
     const now = performance.now();
-    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, lastAt: now, flames: [], smoke: [] });
+    const duration = DURATION_MS[mode] || DURATION_MS.fireball;
+    Object.assign(state, {
+      active: true, mode, duration, startedAt: now, until: now + duration, lastAt: now, flames: [], smoke: [],
+      // Phoenix Flower: fireballs fanned out left to right, each flying out
+      // toward the camera on its own arc.
+      balls: Array.from({ length: PHOENIX_BALLS }, (_, i) => {
+        const a = (i / (PHOENIX_BALLS - 1) - 0.5) * 2.2 + (Math.random() - 0.5) * 0.2;
+        return {
+          lx: 0, ly: 0, z: 0,
+          vx: Math.sin(a) * 1.5, vy: -0.25 + Math.random() * 0.3, vz: 0.22 + Math.random() * 0.1,
+          launchAt: i * PHOENIX_EVERY_MS + Math.random() * 40,
+        };
+      }),
+    });
   }
 
   function updateMouth(now) {
@@ -116,7 +133,28 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     });
   }
 
+  // Each launched Phoenix Flower ball flies on, dropping a little, and trails
+  // short-lived flames of its own.
+  function spawnPhoenix(t, dt) {
+    for (const b of state.balls) {
+      if (t < b.launchAt || b.z >= MAX_DEPTH * 0.9) continue;
+      b.lx += b.vx * dt;
+      b.ly += b.vy * dt;
+      b.vy += 0.35 * dt;
+      b.z += b.vz * dt;
+      const n = Math.round(260 * dt);
+      for (let i = 0; i < n; i++) {
+        emit(b.lx + (Math.random() - 0.5) * 0.12, b.ly + (Math.random() - 0.5) * 0.12, b.z, 0.02,
+          0.2, 0.09 + Math.random() * 0.08, 0.3 + Math.random() * 0.3);
+      }
+    }
+  }
+
   function spawn(t, dt) {
+    if (state.mode === "phoenix") {
+      spawnPhoenix(t, dt);
+      return;
+    }
     if (t < JET_UNTIL_MS) {
       // The breath: a tight, fast jet leaving the mouth.
       const n = Math.round(900 * dt);
@@ -189,7 +227,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     state.lastAt = now;
     const mouth = state.mouth || { x: W / 2, y: H * 0.42 };
     const face = state.face || H * 0.25;
-    const fade = clamp01((DURATION_MS - t) / 1500);
+    const fade = clamp01((state.duration - t) / 1500);
 
     spawn(t, dt);
     step(dt, t);

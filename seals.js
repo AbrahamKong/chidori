@@ -341,4 +341,80 @@ const twoPalms = svg("twoPalms", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm, twoPalms };
+// 子 Rat: two fists stacked; the upper hand grips the lower hand's raised
+// index and middle fingers.
+const rat = svg("rat", [
+  forearm("-10,152 112,142 116,204 -10,214", "b"),
+  layer("rat", [
+    finger(150, 136, 44, 0, { w: 15 }),
+    finger(163, 136, 46, 0, { w: 15 }),
+    handBack(112, 130, 66, 80),
+    ...[0, 1, 2, 3].map((k) => finger(176, 146 + k * 15, 16, 90, { w: 13, curled: true, glove: 0.5 })),
+  ].join("")),
+  forearm("-10,58 110,50 114,108 -10,118", "a"),
+  layer("rat", [
+    handBack(110, 42, 72, 80),
+    ...[0, 1, 2, 3].map((k) => finger(180, 58 + k * 16, 18, 90, { w: 14, curled: true, glove: 0.5 })),
+    thumb(122, 116, 26, 160, { w: 16, curled: true }),
+  ].join("")),
+]);
+
+// 辰 Dragon: fingers interlaced, both thumbs crossed on top, both little
+// fingers pointing down side by side underneath.
+const dragon = svg("dragon", [
+  lowArms,
+  layer("dragon", [
+    finger(145, 196, 30, 180, { w: 12 }),
+    finger(155, 196, 30, 180, { w: 12 }),
+    handBack(98, 110, 52, 96),
+    handBack(150, 110, 52, 96),
+  ].join("")),
+  layer("dragon", interlace(5, 122)),
+  layer("dragon", [
+    thumb(144, 122, 34, 14, { w: 16 }),
+    thumb(156, 122, 34, -14, { w: 16 }),
+  ].join("")),
+]);
+
+// 酉 Bird: both hands' fingers straight and pressed together into a peak,
+// thumbs pointing down in the middle.
+const bird = svg("bird", [
+  forearm("-10,196 84,172 94,224 -10,240", "a"),
+  forearm("310,196 216,172 206,224 310,240", "b"),
+  layer("bird", [
+    finger(128, 160, LEN.pinky, 18, { w: 12 }),
+    finger(124, 168, LEN.ring, 19, { w: 13 }),
+    finger(120, 176, LEN.middle * 0.98, 19.5, { w: 13 }),
+    finger(116, 184, LEN.index * 1.04, 20, { w: 14 }),
+    finger(172, 160, LEN.pinky, -18, { w: 12 }),
+    finger(176, 168, LEN.ring, -19, { w: 13 }),
+    finger(180, 176, LEN.middle * 0.98, -19.5, { w: 13 }),
+    finger(184, 184, LEN.index * 1.04, -20, { w: 14 }),
+    handBack(70, 150, 66, 72),
+    handBack(164, 150, 66, 72),
+  ].join("")),
+  layer("bird", [
+    thumb(142, 172, 36, 172, { w: 16 }),
+    thumb(158, 172, 36, 188, { w: 16 }),
+  ].join("")),
+]);
+
+// 戌 Dog: one hand makes a fist underneath; the other lies flat, palm down,
+// on top of it with the fingers pointing across.
+const dog = svg("dog", [
+  forearm("310,156 214,150 214,206 310,212", "b"),
+  layer("dog", [
+    handBack(140, 136, 82, 72),
+    ...[0, 1, 2, 3].map((k) => finger(152 + k * 16, 206, 16, 180, { w: 14, curled: true, glove: 0.5 })),
+  ].join("")),
+  forearm("310,88 220,84 220,136 310,140", "a"),
+  layer("dog", [
+    finger(156, 100, LEN.index, 270, { w: 14 }),
+    finger(156, 113, LEN.middle, 270, { w: 14 }),
+    finger(156, 126, LEN.ring, 270, { w: 14 }),
+    finger(156, 138, LEN.pinky, 270, { w: 13 }),
+    handBack(150, 90, 76, 58),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm, twoPalms, rat, dragon, bird, dog };
