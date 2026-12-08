@@ -4,15 +4,26 @@ const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/w
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
 const SEALS = [
-  { id: "ox", label: "丑 Ox", key: "1" },
-  { id: "hare", label: "卯 Hare", key: "2" },
-  { id: "monkey", label: "申 Monkey", key: "3" },
+  {
+    id: "ox", label: "丑 Ox", key: "1", kanji: "丑", name: "Ox 牛",
+    steps: ["雙手手指伸直，左手在前、右手在後交疊", "右手的中指和無名指彎下來，扣在左手的指節上", "其餘六根手指保持伸直"],
+  },
+  {
+    id: "hare", label: "卯 Hare", key: "2", kanji: "卯", name: "Hare 兔",
+    steps: ["左手比「手槍」：拇指朝上、食指伸直", "右手從上方蓋住左手", "右手小指伸出來"],
+  },
+  {
+    id: "monkey", label: "申 Monkey", key: "3", kanji: "申", name: "Monkey 猴",
+    steps: ["雙手掌心相對、手指伸直併攏", "左手拇指插進右手小指和無名指之間"],
+  },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
 const CHIDORI_SEQUENCE = ["ox", "hare", "monkey"];
 
 const STORAGE_KEY = "chidori-samples-v1";
+const PHOTO_KEY = "chidori-photos-v1";
+const PHOTO_AFTER_SAMPLES = 10;
 const MAX_SAMPLES_PER_SEAL = 300;
 const RECORD_INTERVAL_MS = 80;
 const K = 7;
@@ -29,27 +40,33 @@ const ctx = canvas.getContext("2d");
 let landmarker = null;
 let hands = [];
 let prediction = null;
-let samples = loadSamples();
+let samples = loadJSON(STORAGE_KEY, []);
+let photos = loadJSON(PHOTO_KEY, {});
 let recordingSeal = null;
+let recordedThisSession = 0;
 let lastRecordAt = 0;
 
 // ---------- samples ----------
 
-function loadSamples() {
+function loadJSON(key, fallback) {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(localStorage.getItem(key));
+    return parsed && typeof parsed === typeof fallback ? parsed : fallback;
   } catch {
-    return [];
+    return fallback;
+  }
+}
+
+function saveJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    setStatus(`無法儲存：${err.message}`);
   }
 }
 
 function saveSamples() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
-  } catch (err) {
-    setStatus(`無法儲存樣本：${err.message}`);
-  }
+  saveJSON(STORAGE_KEY, samples);
 }
 
 // Normalize both hands together so the feature captures how the hands relate
@@ -80,7 +97,28 @@ function maybeRecord(features, now) {
     count: features.count,
     v: features.v.map((n) => Math.round(n * 1000) / 1000),
   });
+  // Grab a demo photo once the pose has had a moment to settle.
+  if (++recordedThisSession === PHOTO_AFTER_SAMPLES && recordingSeal !== "none") capturePhoto(recordingSeal);
   renderCounts();
+}
+
+// Crop a square around the hands from the camera, mirrored to match the view.
+function capturePhoto(seal) {
+  const pts = hands.flat().map(toPx);
+  if (!pts.length) return;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const side = Math.max(maxX - minX, maxY - minY) * 1.4;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const out = document.createElement("canvas");
+  out.width = out.height = 200;
+  const o = out.getContext("2d");
+  o.translate(200, 0);
+  o.scale(-1, 1);
+  o.drawImage(video, canvas.width - cx - side / 2, cy - side / 2, side, side, 0, 0, 200, 200);
+  photos[seal] = out.toDataURL("image/jpeg", 0.8);
+  saveJSON(PHOTO_KEY, photos);
+  renderGuide();
 }
 
 function classify(features) {
@@ -246,10 +284,9 @@ function strokePath(pts, width, color, blur) {
 
 function drawLightning(a, b, roughness, alpha, scale, branch = true) {
   const pts = lightningPoints(a, b, roughness);
-  strokePath(pts, 7 * scale, `rgba(60, 140, 255, ${0.35 * alpha})`, 18 * scale);
-  strokePath(pts, 2.6 * scale, `rgba(150, 210, 255, ${0.85 * alpha})`, 8 * scale);
-  strokePath(pts, 1.1 * scale, `rgba(255, 255, 255, ${alpha})`, 0);
-  if (branch && Math.random() < 0.35) {
+  strokePath(pts, 2.5 * scale, `rgba(70, 150, 255, ${0.3 * alpha})`, 6 * scale);
+  strokePath(pts, 0.7 * scale, `rgba(240, 250, 255, ${alpha})`, 2 * scale);
+  if (branch && Math.random() < 0.5) {
     const from = pts[Math.floor(pts.length * (0.3 + Math.random() * 0.4))];
     const dir = Math.atan2(b.y - a.y, b.x - a.x) + (Math.random() - 0.5) * 1.6;
     const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.45;
@@ -266,14 +303,14 @@ function drawChidori(now) {
   const scale = s / 60;
 
   ctx.save();
-  ctx.fillStyle = `rgba(0, 8, 25, ${0.45 * fade})`;
+  ctx.fillStyle = `rgba(0, 8, 25, ${0.3 * fade})`;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "lighter";
 
-  const r = s * (2.2 + Math.random() * 0.4);
+  const r = s * (1.2 + Math.random() * 0.2);
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-  glow.addColorStop(0, `rgba(220, 240, 255, ${0.9 * fade})`);
-  glow.addColorStop(0.25, `rgba(110, 180, 255, ${0.55 * fade})`);
+  glow.addColorStop(0, `rgba(220, 240, 255, ${0.6 * fade})`);
+  glow.addColorStop(0.3, `rgba(110, 180, 255, ${0.25 * fade})`);
   glow.addColorStop(1, "rgba(30, 80, 255, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
@@ -283,23 +320,23 @@ function drawChidori(now) {
   // Lightning dragged behind the hand when it moves fast.
   for (let i = 1; i < chidori.trail.length; i++) {
     const a = chidori.trail[i - 1], b = chidori.trail[i];
-    if (Math.hypot(b.x - a.x, b.y - a.y) > s * 0.3) drawLightning(a, b, s * 0.4, fade * 0.6, scale, false);
+    if (Math.hypot(b.x - a.x, b.y - a.y) > s * 0.3) drawLightning(a, b, s * 0.3, fade * 0.5, scale, false);
   }
 
-  const bolts = 9 + Math.floor(Math.random() * 5);
+  const bolts = 6 + Math.floor(Math.random() * 4);
   for (let i = 0; i < bolts; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const len = s * (0.9 + Math.random() * 1.8);
-    drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.28, fade, scale);
+    const len = s * (0.7 + Math.random() * 1.3);
+    drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.3, fade, scale);
   }
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = s * (0.08 + Math.random() * 0.15);
+    const speed = s * (0.06 + Math.random() * 0.12);
     chidori.sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 });
   }
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 1.5 * scale;
+  ctx.lineWidth = 0.8 * scale;
   for (const p of chidori.sparks) {
     p.x += p.vx;
     p.y += p.vy;
@@ -315,7 +352,7 @@ function drawChidori(now) {
 
   ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 + Math.random() * 0.2) * fade})`;
   ctx.beginPath();
-  ctx.arc(x, y, s * 0.28 * (0.85 + Math.random() * 0.3), 0, Math.PI * 2);
+  ctx.arc(x, y, s * 0.12 * (0.85 + Math.random() * 0.3), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -437,10 +474,33 @@ function drawSkeleton() {
 }
 
 function renderSequence() {
-  document.querySelectorAll("#sequence .seal").forEach((el, i) => {
-    el.classList.toggle("done", chidori.active || i < progress);
-    el.classList.toggle("next", !chidori.active && i === progress);
+  for (const selector of ["#sequence .seal", "#guide .card"]) {
+    document.querySelectorAll(selector).forEach((el, i) => {
+      el.classList.toggle("done", chidori.active || i < progress);
+      el.classList.toggle("next", !chidori.active && i === progress);
+    });
+  }
+}
+
+function renderGuide() {
+  const container = $("guide");
+  container.innerHTML = "";
+  CHIDORI_SEQUENCE.forEach((id, i) => {
+    const seal = SEALS.find((s) => s.id === id);
+    const card = document.createElement("div");
+    card.className = "card";
+    const photo = photos[id]
+      ? `<img src="${photos[id]}" alt="${seal.name} 示範照">`
+      : `<div class="placeholder">錄這個手印時<br>會自動拍下示範照</div>`;
+    card.innerHTML = `
+      <div class="photo">${photo}</div>
+      <div class="text">
+        <div class="title"><span class="step">${i + 1}</span><span class="kanji">${seal.kanji}</span>${seal.name}<kbd>${seal.key}</kbd></div>
+        <ol>${seal.steps.map((t) => `<li>${t}</li>`).join("")}</ol>
+      </div>`;
+    container.append(card);
   });
+  renderSequence();
 }
 
 function renderCurrent() {
@@ -478,6 +538,7 @@ function renderCounts() {
 
 function startRecording(seal) {
   recordingSeal = seal;
+  recordedThisSession = 0;
   renderCounts();
 }
 
@@ -568,16 +629,19 @@ async function start() {
 
 // ---------- setup ----------
 
+renderGuide();
 renderTrainButtons();
-renderSequence();
 
 $("startBtn").addEventListener("click", start);
 $("testBtn").addEventListener("click", activateChidori);
 $("clearBtn").addEventListener("click", () => {
   if (!confirm("確定要清除所有錄好的手印樣本嗎？")) return;
   samples = [];
+  photos = {};
   saveSamples();
+  saveJSON(PHOTO_KEY, photos);
   renderCounts();
+  renderGuide();
 });
 
 window.addEventListener("keydown", (e) => {
