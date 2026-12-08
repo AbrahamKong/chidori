@@ -30,10 +30,17 @@
    cd chidori
    ```
 
-2. **放入漫畫手印圖（可選）**：把 `Hand Seals` 資料夾放進 `chidori` 資料夾裡。
-   - 資料夾名稱要剛好是 `Hand Seals`，裡面是 `1.png`（子）到 `12.png`（亥）。
-   - 這個資料夾不在 GitHub 上，要從原本的電腦複製過來，例如用 AirDrop、隨身碟或 iCloud Drive。
-   - 沒放也能玩，教學會改顯示示意圖。
+2. **下載漫畫手印圖（可選，只有 repo 擁有者能用）**：手印圖放在私人 repo `hand-seals`，不會公開。在 `chidori` 資料夾裡執行：
+
+   ```sh
+   gh auth login
+   git clone https://github.com/AbrahamKong/hand-seals.git "Hand Seals"
+   ```
+
+   - `gh auth login` 是登入 GitHub，私人 repo 要登入才能下載。這台電腦已經登入過就可以跳過。
+   - 資料夾名稱一定要是 `Hand Seals`，`.gitignore` 已經排除它，圖片不會被推到這個公開的 repo。
+   - 之後要更新圖片，在 `Hand Seals` 資料夾裡執行 `git pull`。
+   - 沒下載也能玩，教學會改顯示示意圖。
 
 3. **啟動**：在 `chidori` 資料夾裡執行：
 
@@ -60,7 +67,7 @@
 
 右邊的「結印教學」畫出每個手印，並標出下一個要比的手印。示意圖是照漫畫十二手印圖的姿勢重畫的，是從對面看的角度，跟鏡頭畫面左右相反。錄樣本時會自動拍一張你的手印照片放在教學卡片上當示範。
 
-如果在專案資料夾放一個 `Hand Seals` 資料夾，裡面有依十二生肖順序編號的手印圖（`1.png` 子 … `12.png` 亥），在本機執行時會改用這些圖。這個資料夾已加入 `.gitignore`，不會被推上 GitHub。
+如果專案資料夾裡有 `Hand Seals` 資料夾（見上面「方法二」第 2 步），裡面有依十二生肖順序編號的手印圖（`1.png` 子 … `12.png` 亥），在本機執行時會改用這些圖。
 
 樣本和示範照存在瀏覽器的 localStorage，重新整理也不會消失。按「清除樣本」可以重錄。
 
