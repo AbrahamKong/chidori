@@ -3,6 +3,7 @@ import { SEAL_ART } from "./seals.js";
 import { createShadowClone } from "./clone.js";
 import { createFireball } from "./fire.js";
 import { createChidori } from "./chidori.js";
+import { createRasengan } from "./rasengan.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -27,6 +28,7 @@ const SEALS = [
   { id: "boar", label: "亥 Boar", key: "7", kanji: "亥", name: "Boar 豬" },
   { id: "horse", label: "午 Horse", key: "8", kanji: "午", name: "Horse 馬" },
   { id: "tiger", label: "寅 Tiger", key: "9", kanji: "寅", name: "Tiger 虎" },
+  { id: "palm", label: "張開手掌 Palm", key: "p", kanji: "掌", name: "單手張開手掌" },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
@@ -38,6 +40,7 @@ const JUTSUS = [
     id: "fireball", name: "豪火球之術", banner: "火遁・豪火球之術！",
     sequence: ["snake", "ram", "monkey", "boar", "horse", "tiger"], testKey: "f",
   },
+  { id: "rasengan", name: "螺旋丸", banner: "螺旋丸！", sequence: ["palm"], testKey: "r" },
 ];
 
 // Optional reference pictures numbered in zodiac order (子 = 1 ... 亥 = 12).
@@ -265,6 +268,7 @@ function activeJutsuId() {
   if (chidori.active) return "chidori";
   if (shadowClone.active) return "clone";
   if (fireball.active) return "fireball";
+  if (rasengan.active) return "rasengan";
   return null;
 }
 
@@ -275,7 +279,10 @@ function activateJutsu(jutsu) {
   replayAnimation($("banner"), "show");
   if (jutsu.id === "chidori") activateChidori();
   else if (jutsu.id === "clone") shadowClone.activate();
-  else {
+  else if (jutsu.id === "rasengan") {
+    rasengan.activate();
+    sound.humStart();
+  } else {
     fireball.activate();
     sound.roar();
   }
@@ -289,6 +296,16 @@ const shadowClone = createShadowClone({
   getSegmenter: () => segmenter,
   onPoof: () => sound.poof(),
   onEnd: () => renderSequence(),
+});
+
+const rasengan = createRasengan({
+  canvas,
+  ctx,
+  getHands: () => hands,
+  onEnd: () => {
+    sound.humStop();
+    renderSequence();
+  },
 });
 
 const fireball = createFireball({
@@ -456,7 +473,59 @@ const sound = (() => {
     }
   }
 
-  return { ensure, start, stop, poof, roar };
+  // Rasengan hum: band-passed noise whose pitch wobbles like a spinning rotor,
+  // over a low buzzing tone that winds up as the ball forms.
+  let humNodes = null;
+
+  function humStart() {
+    if (!$("soundOn").checked || !ensure()) return;
+    humStop();
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(2);
+    src.loop = true;
+    const bandpass = ac.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.value = 700;
+    bandpass.Q.value = 1.2;
+    const lfo = ac.createOscillator();
+    lfo.frequency.value = 9;
+    const lfoGain = ac.createGain();
+    lfoGain.gain.value = 350;
+    lfo.connect(lfoGain).connect(bandpass.frequency);
+    const tone = ac.createOscillator();
+    tone.type = "sawtooth";
+    tone.frequency.setValueAtTime(60, now);
+    tone.frequency.exponentialRampToValueAtTime(110, now + 0.6);
+    const toneFilter = ac.createBiquadFilter();
+    toneFilter.type = "lowpass";
+    toneFilter.frequency.value = 400;
+    const toneGain = ac.createGain();
+    toneGain.gain.value = 0.12;
+    const master = ac.createGain();
+    master.gain.setValueAtTime(0, now);
+    master.gain.linearRampToValueAtTime(0.6, now + 0.4);
+    src.connect(bandpass).connect(master);
+    tone.connect(toneFilter).connect(toneGain).connect(master);
+    master.connect(ac.destination);
+    src.start();
+    lfo.start();
+    tone.start();
+    humNodes = { sources: [src, lfo, tone], master };
+  }
+
+  function humStop() {
+    if (!humNodes) return;
+    const { sources, master } = humNodes;
+    humNodes = null;
+    const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(master.gain.value, t);
+    master.gain.linearRampToValueAtTime(0, t + 0.3);
+    for (const node of sources) node.stop(t + 0.35);
+  }
+
+  return { ensure, start, stop, poof, roar, humStart, humStop };
 })();
 
 // ---------- rendering ----------
@@ -695,6 +764,7 @@ function loop() {
   shadowClone.draw(now);
   drawSkeleton();
   chidori.draw(now);
+  rasengan.draw(now);
   fireball.draw(now);
 }
 

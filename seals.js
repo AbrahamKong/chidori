@@ -306,4 +306,18 @@ const boar = svg("boar", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar };
+// 螺旋丸 Rasengan pose: one open hand, fingers spread, palm toward the camera.
+// Seen from the front, a right hand's thumb is on the viewer's right.
+const palm = svg("palm", [
+  forearm("124,192 178,192 184,246 118,246", "a"),
+  layer("palm", [
+    finger(120, 130, LEN.pinky, -16, { w: 14, nail: false, glove: 0.18 }),
+    finger(137, 126, LEN.ring, -6, { nail: false, glove: 0.18 }),
+    finger(155, 124, LEN.middle, 0, { nail: false, glove: 0.18 }),
+    finger(173, 126, LEN.index, 8, { nail: false, glove: 0.18 }),
+    thumb(184, 172, LEN.thumb, 58, { nail: false }),
+    handPalm(110, 120, 80, 78),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm };
