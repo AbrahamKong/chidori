@@ -177,4 +177,27 @@ const monkey = svg("monkey", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey };
+// 十字印 Cross (Shadow Clone): each hand holds up its index and middle fingers
+// with the other fingers curled. One hand's two fingers stand upright; the
+// other hand's two fingers lie across them in front, making a cross.
+const cross = svg("cross", [
+  layer("cross", [
+    finger(144, 160, LEN.index, 0),
+    finger(160, 158, LEN.middle, 0),
+    finger(176, 162, 18, 0, { curled: true, glove: 0.5 }),
+    finger(190, 166, 16, 0, { w: 14, curled: true, glove: 0.5 }),
+    forearm("136,210 196,210 202,246 130,246", "b"),
+    handBack(128, 154, 74, 62),
+    thumb(134, 196, 34, 300, { curled: true }),
+  ].join("")),
+  layer("cross", [
+    forearm("-10,100 50,96 50,148 -10,152", "a"),
+    finger(104, 110, LEN.index, 90),
+    finger(104, 125, LEN.middle, 90),
+    finger(104, 139, 18, 90, { curled: true, glove: 0.5 }),
+    finger(102, 151, 16, 90, { w: 14, curled: true, glove: 0.5 }),
+    handBack(36, 96, 74, 64),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross };

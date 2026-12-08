@@ -87,12 +87,24 @@ kbd {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 14px;
   background: rgba(5, 10, 20, .6);
   border: 1px solid var(--border);
   border-radius: 12px;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jutsu-name {
+  width: 88px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .seal {
@@ -131,8 +143,9 @@ kbd {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: clamp(48px, 12vw, 140px);
+  font-size: clamp(40px, 8vw, 120px);
   font-weight: 900;
+  white-space: nowrap;
   color: #fff;
   text-shadow: 0 0 20px var(--accent), 0 0 50px #2a7bff;
   opacity: 0;
@@ -200,7 +213,15 @@ kbd {
 
 #panel h2:not(:first-child) { margin-top: 20px; }
 
-#guide { display: grid; gap: 8px; }
+#guide { display: grid; gap: 16px; }
+.jutsu { display: grid; gap: 8px; }
+.jutsu h3 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 16px;
+}
+.jutsu h3 kbd { margin-left: auto; font-weight: 400; }
 
 .card {
   display: flex;

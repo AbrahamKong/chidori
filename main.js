@@ -1,8 +1,10 @@
-import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+import { FilesetResolver, HandLandmarker, ImageSegmenter } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 import { SEAL_ART } from "./seals.js";
+import { createShadowClone } from "./clone.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const SEGMENTER_URL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 
 const SEALS = [
   {
@@ -14,10 +16,17 @@ const SEALS = [
   {
     id: "monkey", label: "申 Monkey", key: "3", kanji: "申", name: "Monkey 猴"
   },
+  {
+    id: "cross", label: "十字印 Cross", key: "4", kanji: "十", name: "十字印"
+  },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
-const CHIDORI_SEQUENCE = ["ox", "hare", "monkey"];
+
+const JUTSUS = [
+  { id: "chidori", name: "千鳥", banner: "千鳥！", sequence: ["ox", "hare", "monkey"], testKey: "c" },
+  { id: "clone", name: "影分身之術", banner: "影分身之術！", sequence: ["cross"], testKey: "v" },
+];
 
 // Optional reference pictures numbered in zodiac order (丑 = 2, 卯 = 4, 申 = 9).
 // The folder is gitignored, so they only show up when running locally; the
@@ -43,6 +52,7 @@ const canvas = $("canvas");
 const ctx = canvas.getContext("2d");
 
 let landmarker = null;
+let segmenter = null;
 let hands = [];
 let prediction = null;
 let samples = loadJSON(STORAGE_KEY, []);
@@ -157,8 +167,8 @@ function classify(features) {
 let candidateSeal = null;
 let candidateFrames = 0;
 let stableSeal = "none";
-let progress = 0;
-let lastSealAt = 0;
+const progress = Object.fromEntries(JUTSUS.map((j) => [j.id, 0]));
+const lastSealAt = Object.fromEntries(JUTSUS.map((j) => [j.id, 0]));
 
 function updateStableSeal(seal) {
   if (seal === candidateSeal) {
@@ -173,31 +183,61 @@ function updateStableSeal(seal) {
   }
 }
 
+// Every jutsu tracks its own progress through its seal sequence; the first one
+// to complete fires.
 function onSeal(seal) {
-  if (seal === "none" || chidori.active) return;
+  if (seal === "none" || activeJutsuId()) return;
   const now = performance.now();
-  if (seal === CHIDORI_SEQUENCE[progress]) {
-    progress++;
-    lastSealAt = now;
-    if (progress === CHIDORI_SEQUENCE.length) {
-      progress = 0;
-      activateChidori();
+  for (const j of JUTSUS) {
+    const p = progress[j.id], seq = j.sequence;
+    if (seal === seq[p]) {
+      progress[j.id] = p + 1;
+      lastSealAt[j.id] = now;
+    } else if (seal === seq[0]) {
+      progress[j.id] = 1;
+      lastSealAt[j.id] = now;
+    } else if (seal !== seq[p - 1]) {
+      progress[j.id] = 0;
     }
-  } else if (seal === CHIDORI_SEQUENCE[0]) {
-    progress = 1;
-    lastSealAt = now;
-  } else if (seal !== CHIDORI_SEQUENCE[progress - 1]) {
-    progress = 0;
   }
+  const done = JUTSUS.find((j) => progress[j.id] === j.sequence.length);
+  if (done) activateJutsu(done);
   renderSequence();
 }
 
 function checkSequenceTimeout(now) {
-  if (progress > 0 && now - lastSealAt > SEQUENCE_TIMEOUT_MS) {
-    progress = 0;
-    renderSequence();
+  for (const j of JUTSUS) {
+    if (progress[j.id] > 0 && now - lastSealAt[j.id] > SEQUENCE_TIMEOUT_MS) {
+      progress[j.id] = 0;
+      renderSequence();
+    }
   }
 }
+
+function activeJutsuId() {
+  if (chidori.active) return "chidori";
+  if (shadowClone.active) return "clone";
+  return null;
+}
+
+function activateJutsu(jutsu) {
+  if (activeJutsuId()) return;
+  for (const j of JUTSUS) progress[j.id] = 0;
+  $("banner").textContent = jutsu.banner;
+  replayAnimation($("banner"), "show");
+  if (jutsu.id === "chidori") activateChidori();
+  else shadowClone.activate();
+  renderSequence();
+}
+
+const shadowClone = createShadowClone({
+  canvas,
+  ctx,
+  video,
+  getSegmenter: () => segmenter,
+  onPoof: () => sound.poof(),
+  onEnd: () => renderSequence(),
+});
 
 // ---------- chidori ----------
 
@@ -216,11 +256,9 @@ const chidori = {
 function activateChidori() {
   const now = performance.now();
   Object.assign(chidori, { active: true, startedAt: now, until: now + CHIDORI_DURATION_MS, trail: [], sparks: [] });
-  replayAnimation($("banner"), "show");
   replayAnimation($("flash"), "go");
   canvas.classList.add("shake");
   sound.start();
-  renderSequence();
 }
 
 function endChidori() {
@@ -452,7 +490,26 @@ const sound = (() => {
     lfo.stop(t + 0.35);
   }
 
-  return { ensure, start, stop };
+  // Smoke "poof" for the shadow clones: a short noise burst with a falling filter.
+  function poof() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(0.6);
+    const filter = ac.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1800, now);
+    filter.frequency.exponentialRampToValueAtTime(300, now + 0.4);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.7, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    src.connect(filter).connect(gain).connect(ac.destination);
+    src.start(now);
+    src.stop(now + 0.6);
+  }
+
+  return { ensure, start, stop, poof };
 })();
 
 // ---------- rendering ----------
@@ -490,41 +547,65 @@ function drawSkeleton() {
 }
 
 function renderSequence() {
-  for (const selector of ["#sequence .seal", "#guide .card"]) {
-    document.querySelectorAll(selector).forEach((el, i) => {
-      el.classList.toggle("done", chidori.active || i < progress);
-      el.classList.toggle("next", !chidori.active && i === progress);
-    });
+  const active = activeJutsuId();
+  for (const j of JUTSUS) {
+    for (const container of [$("sequence"), $("guide")]) {
+      container.querySelectorAll(`[data-jutsu="${j.id}"] .seal, [data-jutsu="${j.id}"] .card`).forEach((el, i) => {
+        el.classList.toggle("done", active === j.id || (!active && i < progress[j.id]));
+        el.classList.toggle("next", !active && i === progress[j.id]);
+      });
+    }
   }
+}
+
+function renderHud() {
+  $("sequence").innerHTML = JUTSUS.map((j) => `
+    <div class="hud-row" data-jutsu="${j.id}">
+      <span class="jutsu-name">${j.name}</span>
+      ${j.sequence.map((id) => {
+        const seal = SEALS.find((s) => s.id === id);
+        return `<span class="seal">${seal.kanji}<small>${seal.label.split(" ").pop()}</small></span>`;
+      }).join(`<span class="arrow">›</span>`)}
+    </div>`).join("");
 }
 
 function renderGuide() {
   const container = $("guide");
   container.innerHTML = "";
-  CHIDORI_SEQUENCE.forEach((id, i) => {
-    const seal = SEALS.find((s) => s.id === id);
-    const card = document.createElement("div");
-    card.className = "card";
-    const photo = photos[id]
-      ? `<figure class="mine"><img src="${photos[id]}" alt="你的${seal.name}"><figcaption>你的</figcaption></figure>`
-      : "";
-    card.innerHTML = `
-      <div class="art">${SEAL_ART[id]}</div>
-      <div class="text">
-        <span class="step">${i + 1}</span>
-        <span class="kanji">${seal.kanji}</span>
-        <span class="name">${seal.name}</span>
-        <kbd>${seal.key}</kbd>
-        ${photo}
-      </div>`;
-    container.append(card);
+  for (const j of JUTSUS) {
+    const section = document.createElement("section");
+    section.className = "jutsu";
+    section.dataset.jutsu = j.id;
+    section.innerHTML = `<h3>${j.name}<kbd>${j.testKey.toUpperCase()} 試放</kbd></h3>`;
+    container.append(section);
+    j.sequence.forEach((id, i) => section.append(renderCard(id, i)));
+  }
+  renderSequence();
+}
 
+function renderCard(id, i) {
+  const seal = SEALS.find((s) => s.id === id);
+  const card = document.createElement("div");
+  card.className = "card";
+  const photo = photos[id]
+    ? `<figure class="mine"><img src="${photos[id]}" alt="你的${seal.name}"><figcaption>你的</figcaption></figure>`
+    : "";
+  card.innerHTML = `
+    <div class="art">${SEAL_ART[id]}</div>
+    <div class="text">
+      <span class="step">${i + 1}</span>
+      <span class="kanji">${seal.kanji}</span>
+      <span class="name">${seal.name}</span>
+      <kbd>${seal.key}</kbd>
+      ${photo}
+    </div>`;
+  if (LOCAL_SEAL_IMAGES[id]) {
     const img = new Image();
     img.alt = `${seal.name} 手印`;
     img.onload = () => card.querySelector(".art").replaceChildren(img);
     img.src = `Hand%20Seals/${LOCAL_SEAL_IMAGES[id]}.png`;
-  });
-  renderSequence();
+  }
+  return card;
 }
 
 function renderCurrent() {
@@ -648,22 +729,38 @@ function loop() {
   checkSequenceTimeout(now);
   updateChidori(now);
   drawVideo();
+  shadowClone.draw(now);
   drawSkeleton();
   drawChidori(now);
 }
 
+async function createWithFallback(Task, fileset, options) {
+  try {
+    return await Task.createFromOptions(fileset, { ...options, baseOptions: { ...options.baseOptions, delegate: "GPU" } });
+  } catch {
+    return await Task.createFromOptions(fileset, { ...options, baseOptions: { ...options.baseOptions, delegate: "CPU" } });
+  }
+}
+
+const filesetPromise = FilesetResolver.forVisionTasks(WASM_URL);
+
 async function createLandmarker() {
-  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
-  const options = (delegate) => ({
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
+  return createWithFallback(HandLandmarker, await filesetPromise, {
+    baseOptions: { modelAssetPath: MODEL_URL },
     runningMode: "VIDEO",
     numHands: 2,
   });
-  try {
-    return await HandLandmarker.createFromOptions(fileset, options("GPU"));
-  } catch {
-    return await HandLandmarker.createFromOptions(fileset, options("CPU"));
-  }
+}
+
+// Only the shadow clone needs this, so the app starts without waiting for it;
+// if it fails the clones fall back to faint copies of the whole frame.
+async function createSegmenter() {
+  return createWithFallback(ImageSegmenter, await filesetPromise, {
+    baseOptions: { modelAssetPath: SEGMENTER_URL },
+    runningMode: "VIDEO",
+    outputCategoryMask: false,
+    outputConfidenceMasks: true,
+  });
 }
 
 async function start() {
@@ -691,11 +788,11 @@ async function start() {
 
 // ---------- setup ----------
 
+renderHud();
 renderGuide();
 renderTrainButtons();
 
 $("startBtn").addEventListener("click", start);
-$("testBtn").addEventListener("click", activateChidori);
 $("clearBtn").addEventListener("click", () => {
   if (!confirm("確定要清除所有錄好的手印樣本嗎？")) return;
   samples = [];
@@ -709,9 +806,14 @@ $("clearBtn").addEventListener("click", () => {
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const seal = SEALS.find((s) => s.key === e.key);
+  const jutsu = JUTSUS.find((j) => j.testKey === e.key.toLowerCase());
   if (seal) startSession(seal.id);
-  else if (e.key.toLowerCase() === "c") activateChidori();
+  else if (jutsu) activateJutsu(jutsu);
 });
+
+createSegmenter()
+  .then((seg) => (segmenter = seg))
+  .catch((err) => console.warn("Person segmentation unavailable:", err));
 
 createLandmarker()
   .then((lm) => {

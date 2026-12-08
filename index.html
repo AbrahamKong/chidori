@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>千鳥 Chidori</title>
+  <title>忍術 Ninjutsu</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,28 +12,22 @@
     <canvas id="canvas"></canvas>
     <div id="flash"></div>
 
-    <div id="sequence">
-      <span class="seal" data-seal="ox">丑<small>Ox</small></span>
-      <span class="arrow">›</span>
-      <span class="seal" data-seal="hare">卯<small>Hare</small></span>
-      <span class="arrow">›</span>
-      <span class="seal" data-seal="monkey">申<small>Monkey</small></span>
-    </div>
+    <div id="sequence"></div>
     <div id="current">—</div>
     <div id="banner">千鳥！</div>
     <div id="countdown"></div>
 
     <div id="start">
-      <h1>千鳥</h1>
-      <p>依序結印 <b>丑 → 卯 → 申</b>，發動千鳥。</p>
+      <h1>忍術</h1>
+      <p>結印 <b>丑 → 卯 → 申</b> 發動千鳥，結 <b>十字印</b> 發動影分身之術。</p>
       <button id="startBtn" disabled>載入模型中…</button>
       <p class="note">鏡頭影像只在你的瀏覽器裡處理，不會上傳。</p>
     </div>
   </main>
 
   <aside id="panel">
-    <h2>結印教學：千鳥</h2>
-    <p class="hint">依序比出這三個手印，每個停留一下，直到上方的手印亮起來。圖是從對面看的角度，跟鏡頭畫面左右相反。</p>
+    <h2>結印教學</h2>
+    <p class="hint">依序比出手印，每個停留一下，直到上方的手印亮起來。圖是從對面看的角度，跟鏡頭畫面左右相反。</p>
     <div id="guide"></div>
 
     <h2>訓練手印</h2>
@@ -43,7 +37,6 @@
     </p>
     <div id="trainButtons"></div>
     <div class="row">
-      <button id="testBtn">試放千鳥 <kbd>C</kbd></button>
       <button id="clearBtn" class="danger">清除樣本</button>
     </div>
     <label class="check"><input type="checkbox" id="showSkeleton" checked> 顯示手部骨架</label>
