@@ -6,8 +6,8 @@
 // spinning in every direction; a few wind rings orbit just outside. Each ball
 // is drawn twice: crisp, and onto an offscreen layer that is blurred back on
 // as bloom. Variants change the size and colors, add orbiting moons, shuriken
-// blades, Shukaku's markings and black orbs, a black vortex trailing black
-// flame, put a ball in each shadow clone's hand, or hold nine shuriken at once.
+// blades, Shukaku's markings and black orbs, a black vortex burning in black
+// fire, put a ball in each shadow clone's hand, or hold nine shuriken at once.
 //
 // Swinging the hand fast or pushing it toward the camera throws the ball: it
 // leaves the hand, flies on, and bursts.
@@ -20,9 +20,11 @@ const MOONS = 3;
 const BLADES = 4;
 const MARKINGS = 36;
 const ORBS = 5;
-const TENDRILS = 30;
-// Scorch Release flames turn steadily around the vortex, clockwise.
+// Scorch Release fire turns steadily around the vortex, clockwise, and every
+// flame lives briefly; this many are born per second.
 const FLAME_SPIN = 2.4;
+const FIRE_RATE = 520;
+const MAX_FIRE = 1200;
 
 // Throwing: needs the ball fully formed, then a hand moving faster than this
 // many palm sizes per second, or growing this much (moving toward the camera)
@@ -144,7 +146,7 @@ export const VARIANTS = {
   tailed: { size: 0.9, palette: DARK, shuriken: true, bladeSize: 4.6 },
   rainbow: { size: 0.95, palette: BLUE, rainbow: true },
   magnet: { size: 1, palette: MAGNET, markings: true, orbs: true, swirlCount: 6 },
-  scorch: { size: 1.1, palette: SCORCH, twoHands: true, vortex: true, tendrils: true, blackFlames: true, autoThrow: 2.6, swirlCount: 0 },
+  scorch: { size: 1.1, palette: SCORCH, twoHands: true, vortex: true, blackFire: true, autoThrow: 2.6, swirlCount: 0 },
   nineTails: { size: 0.55, palette: BLUE, twoHands: true, nine: true, shuriken: true, bladeSize: 3.4, autoThrow: 3 },
 };
 
@@ -172,33 +174,36 @@ function strokeOrbit(c, o, R, a0, span) {
   c.stroke();
 }
 
-// A tongue of Amaterasu-style black flame: pointed at the top, round at the
-// bottom, black inside with a purple glowing edge.
-function flameSprite() {
+// Soft, irregular blobs (a few offset soft circles) for particle fire, so
+// flames have ragged edges instead of looking like dots or cut-out shapes.
+function wispSprite(inner, outer, seed) {
   const c = document.createElement("canvas");
-  c.width = 48;
-  c.height = 96;
+  c.width = c.height = 64;
   const g = c.getContext("2d");
-  g.shadowColor = "rgba(150, 60, 220, 0.9)";
-  g.shadowBlur = 10;
-  g.beginPath();
-  g.moveTo(24, 6);
-  g.bezierCurveTo(30, 30, 42, 46, 40, 66);
-  g.bezierCurveTo(38, 84, 10, 84, 8, 66);
-  g.bezierCurveTo(6, 46, 18, 30, 24, 6);
-  const grad = g.createLinearGradient(0, 6, 0, 84);
-  grad.addColorStop(0, "rgba(70, 20, 110, 0.85)");
-  grad.addColorStop(0.5, "rgba(15, 4, 25, 0.95)");
-  grad.addColorStop(1, "rgba(5, 0, 10, 0.95)");
-  g.fillStyle = grad;
-  g.fill();
+  let r = seed;
+  const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 6; i++) {
+    const x = 32 + (rand() - 0.5) * 22, y = 32 + (rand() - 0.5) * 22, rad = 12 + rand() * 18;
+    const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, inner);
+    grad.addColorStop(0.5, outer);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+  }
   return c;
 }
+
+// Kagutsuchi's black fire: near-black bodies, plus a purple-red glow version
+// that goes into the bloom so the flames' edges smoulder.
+const BLACK_FIRE = [1, 2, 3, 4].map((n) => wispSprite("rgba(0, 0, 0, 0.9)", "rgba(22, 6, 30, 0.5)", n * 7919));
+const BLACK_FIRE_GLOW = [1, 2, 3, 4].map((n) => wispSprite("rgba(120, 45, 190, 0.5)", "rgba(140, 30, 60, 0.18)", n * 104729));
 
 export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEnd }) {
   const glow = document.createElement("canvas");
   const gctx = glow.getContext("2d");
-  const blackFlame = flameSprite();
+  const fireLayer = document.createElement("canvas");
+  const fctx = fireLayer.getContext("2d");
   const state = {
     active: false,
     variant: VARIANTS.rasengan,
@@ -213,7 +218,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     rings: [],
     markings: [],
     orbs: [],
-    tendrils: [],
+    lastAt: 0,
     flames: [],
     thrown: null,
   };
@@ -243,15 +248,8 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         speed: 0.4 + Math.random() * 0.4,
         size: 0.26 + Math.random() * 0.14,
       })),
-      tendrils: Array.from({ length: TENDRILS }, (_, i) => ({
-        base: (i / TENDRILS) * Math.PI * 2 + (Math.random() - 0.5) * 0.15,
-        spread: (Math.random() - 0.5) * 2,
-        len: 1.8 + Math.random() * 2.4,
-        width: 0.22 + Math.random() * 0.22,
-        phase: Math.random() * Math.PI * 2,
-        curl: 1.7 + Math.random() * 0.9,
-      })),
       flames: [],
+      lastAt: now,
       thrown: null,
     });
   }
@@ -457,39 +455,6 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     c.restore();
   }
 
-  // Scorch Release flames: long black feathers of fire. Held, they turn
-  // together around the ball at one steady speed, each curling back against
-  // the spin like a pinwheel of fire, flickering only in length; thrown, they
-  // stream out behind it like a comet's tail.
-  function drawTendrils(c, R, t, alpha, color) {
-    const th = state.thrown;
-    const back = th ? Math.atan2(-th.vy, -th.vx) : null;
-    c.fillStyle = color;
-    for (const d of state.tendrils) {
-      const dir = back === null ? d.base + t * FLAME_SPIN : back + d.spread * 0.6;
-      const flicker = 0.85 + 0.15 * Math.sin(t * 14 + d.phase);
-      const len = R * d.len * (th ? 1 : 0.8) * flicker;
-      const half = d.width * 0.9;
-      const ux = Math.cos(dir), uy = Math.sin(dir), nx = -uy, ny = ux;
-      // n points along the spin, so a negative offset trails behind it.
-      const at = (k, side) => {
-        const trail = th ? Math.sin(t * 6 + d.phase) * 0.3 * Math.sin(k * Math.PI) : -d.curl * k ** 1.5;
-        const off = R * (trail + 0.06 * Math.sin(t * 10 + d.phase + k * 4)) + side * R * d.width * (1 - k);
-        return [ux * (R * 0.9 + len * k) + nx * off, uy * (R * 0.9 + len * k) + ny * off];
-      };
-      const b1 = [Math.cos(dir - half) * R * 0.9, Math.sin(dir - half) * R * 0.9];
-      const b2 = [Math.cos(dir + half) * R * 0.9, Math.sin(dir + half) * R * 0.9];
-      c.globalAlpha = alpha;
-      c.beginPath();
-      c.moveTo(...b1);
-      c.bezierCurveTo(...at(0.3, -1), ...at(0.65, -0.6), ...at(1, 0));
-      c.bezierCurveTo(...at(0.65, 0.6), ...at(0.3, 1), ...b2);
-      c.closePath();
-      c.fill();
-    }
-    c.globalAlpha = 1;
-  }
-
   function drawBody(c, R, alpha, pal) {
     const body = c.createRadialGradient(0, 0, 0, 0, 0, R);
     const [s0, s1, s2, s3] = pal.body;
@@ -556,30 +521,79 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     return balls.sort((a, b) => a.z - b.z);
   }
 
-  // Kagutsuchi's black flames licking off the ball and blades.
-  function updateFlames(dt, balls) {
-    const main = balls.find((b) => b.main);
+  // Scorch Release fire. Each flame is born at the ball's surface and, while
+  // the ball is held, rides the spin around it as it drifts outward and
+  // rises, growing and fading; together they make a whirl of black fire. Once
+  // thrown, new flames are left where the ball passed and old ones are let
+  // go, so the fire streams out behind it.
+  function updateFire(dt, main) {
+    const th = state.thrown;
     if (main) {
-      // Born around the ball and carried along its spin, drifting outward.
-      for (let i = 0; i < 9; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const r = main.R * (0.9 + Math.random() * 0.9);
-        const tangent = main.R * FLAME_SPIN * (1.2 + Math.random() * 0.6);
+      const n = Math.round(FIRE_RATE * dt);
+      for (let i = 0; i < n && state.flames.length < MAX_FIRE; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = main.R * (0.8 + Math.random() * 0.3);
         state.flames.push({
-          x: main.x + Math.cos(a) * r, y: main.y + Math.sin(a) * r,
-          vx: -Math.sin(a) * tangent + Math.cos(a) * main.R * 0.4,
-          vy: Math.cos(a) * tangent + Math.sin(a) * main.R * 0.4,
-          size: main.R * (0.1 + Math.random() * 0.14), life: 1, sway: Math.random() * 10,
+          ang, rad,
+          x: main.x + Math.cos(ang) * rad, y: main.y + Math.sin(ang) * rad,
+          omega: FLAME_SPIN * (0.8 + Math.random() * 0.5),
+          out: main.R * (1.1 + Math.random() * 1.1),
+          rise: 0,
+          free: !!th,
+          vx: th ? -th.vx * 0.12 + (Math.random() - 0.5) * main.R : 0,
+          vy: th ? -th.vy * 0.12 + (Math.random() - 0.5) * main.R : 0,
+          size: main.R * (0.11 + Math.random() * 0.12),
+          age: 0,
+          life: 0.35 + Math.random() * 0.4,
+          dir: ang + Math.PI / 2,
+          sprite: Math.floor(Math.random() * 4),
         });
       }
     }
-    // Tongues rise, sway, and shrink to a point as they burn out.
     state.flames = state.flames.filter((f) => {
-      f.x += (f.vx + Math.sin(f.sway + f.life * 12) * f.size * 1.5) * dt;
-      f.y += f.vy * dt;
-      f.life -= dt * 3;
-      return f.life > 0;
+      f.age += dt;
+      if (!f.free && th) {
+        // The throw lets go of flames that were riding the held ball.
+        f.free = true;
+        f.vx = -Math.sin(f.ang) * f.omega * f.rad;
+        f.vy = Math.cos(f.ang) * f.omega * f.rad;
+      }
+      if (f.free) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+      } else if (main) {
+        f.ang += f.omega * dt;
+        f.rad += f.out * dt;
+        f.rise += main.R * 0.9 * dt;
+        const x = main.x + Math.cos(f.ang) * f.rad;
+        const y = main.y + Math.sin(f.ang) * f.rad - f.rise;
+        // Point the flame the way it actually travels: round with the spin,
+        // out from the ball, and up as the heat rises.
+        if (f.x !== x || f.y !== y) f.dir = Math.atan2(y - f.y, x - f.x);
+        f.x = x;
+        f.y = y;
+      }
+      f.size *= 1 + 0.9 * dt;
+      return f.age < f.life;
     });
+  }
+
+  // Stamp the flames, each stretched along the way it is moving so it reads
+  // as a licking tongue.
+  function stampFire(c, sprites, alpha, grow) {
+    for (const f of state.flames) {
+      const k = f.age / f.life;
+      c.globalAlpha = alpha * Math.sin(Math.PI * k) * 0.85;
+      const dir = f.free ? Math.atan2(f.vy, f.vx) : f.dir;
+      const r = f.size * grow;
+      c.save();
+      c.translate(f.x, f.y);
+      c.rotate(dir);
+      c.scale(2.6, 1);
+      c.drawImage(sprites[f.sprite], -r, -r, r * 2, r * 2);
+      c.restore();
+    }
+    c.globalAlpha = 1;
   }
 
   function drawBurst(now, balls, W, H) {
@@ -649,7 +663,9 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     const balls = ballsFor(now, t, R, fade, pal);
     const main = balls.find((b) => b.main) || balls[0];
 
-    if (v.blackFlames) updateFlames(1 / 60, bursting ? [] : balls);
+    const dt = Math.min(0.05, (now - state.lastAt) / 1000);
+    state.lastAt = now;
+    if (v.blackFire) updateFire(dt, bursting ? null : main);
 
     // Light on the scene around the main ball.
     ctx.save();
@@ -684,7 +700,10 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         gctx.fill();
         drawSwirls(gctx, b.R, t, b.alpha, 4 * scale, b.pal, true, b.swirls);
         if (v.shuriken && b.main) drawBlades(gctx, b.R, t, b.alpha, b.pal.glow, v.bladeSize);
-        if (v.tendrils && b.main) drawTendrils(gctx, b.R, t, 0.6 * b.alpha, rgba(b.pal.glow, 1));
+      }
+      if (state.flames.length) {
+        gctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+        stampFire(gctx, BLACK_FIRE_GLOW, 0.45, 1.25);
       }
 
       const mainScale = strokeScale(main.R);
@@ -704,28 +723,21 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       ctx.restore();
     }
 
-    if (v.tendrils && !bursting) {
-      ctx.save();
-      ctx.translate(main.x, main.y);
-      drawTendrils(ctx, main.R, t, 0.95 * fade, "rgb(6, 5, 9)");
-      ctx.restore();
-    }
-
-    // Black flames sit behind the ball so its light shows through their gaps.
-    // Many small tongues, leaning with their sway and blurred together, read
-    // as one mass of fire rather than separate drops.
+    // The black fire goes on its own half-resolution layer, which is softened
+    // once as a whole and laid over the scene behind the ball.
     if (state.flames.length) {
-      ctx.save();
-      if (supportsFilter) ctx.filter = `blur(${Math.max(1, main.R * 0.05)}px)`;
-      for (const f of state.flames) {
-        const w = f.size * (0.5 + 0.5 * f.life), h = f.size * 2.6 * (0.4 + 0.6 * f.life);
-        ctx.globalAlpha = Math.min(1, f.life * 2);
-        ctx.save();
-        ctx.translate(f.x, f.y);
-        ctx.rotate(Math.sin(f.sway + f.life * 12) * 0.35);
-        ctx.drawImage(blackFlame, -w, -h * 1.4, w * 2, h * 2);
-        ctx.restore();
+      const fw = Math.ceil(W / 2), fh = Math.ceil(H / 2);
+      if (fireLayer.width !== fw || fireLayer.height !== fh) {
+        fireLayer.width = fw;
+        fireLayer.height = fh;
       }
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.clearRect(0, 0, fw, fh);
+      fctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      stampFire(fctx, BLACK_FIRE, 1, 1);
+      ctx.save();
+      if (supportsFilter) ctx.filter = `blur(${Math.max(1, Math.round(main.R * 0.015))}px)`;
+      ctx.drawImage(fireLayer, 0, 0, W, H);
       ctx.restore();
     }
 
