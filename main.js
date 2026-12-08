@@ -289,7 +289,12 @@ function updateChidori(now) {
     const palm = [0, 5, 9, 13, 17].map((i) => toPx(hand[i]));
     const x = palm.reduce((s, p) => s + p.x, 0) / palm.length;
     const y = palm.reduce((s, p) => s + p.y, 0) / palm.length;
-    const size = Math.hypot(palm[0].x - palm[2].x, palm[0].y - palm[2].y);
+    // Palm size: the larger of wrist-to-middle-knuckle and across the knuckles,
+    // so it holds up when the hand turns sideways.
+    const size = Math.max(
+      Math.hypot(palm[0].x - palm[2].x, palm[0].y - palm[2].y),
+      Math.hypot(palm[1].x - palm[4].x, palm[1].y - palm[4].y),
+    );
     if (chidori.hasAnchor) {
       chidori.x += (x - chidori.x) * 0.5;
       chidori.y += (y - chidori.y) * 0.5;
@@ -358,7 +363,7 @@ function drawChidori(now) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "lighter";
 
-  const r = s * (1.5 + Math.random() * 0.2);
+  const r = s * (2 + Math.random() * 0.2);
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
   glow.addColorStop(0, `rgba(220, 240, 255, ${0.75 * fade})`);
   glow.addColorStop(0.35, `rgba(110, 180, 255, ${0.3 * fade})`);
@@ -380,7 +385,7 @@ function drawChidori(now) {
   const turn = Math.random() * Math.PI * 2;
   for (let i = 0; i < bolts; i++) {
     const angle = turn + (i + Math.random() * 0.8) * (Math.PI * 2 / bolts);
-    const len = s * (0.6 + Math.random() * 1.1);
+    const len = s * (0.9 + Math.random() * 1.1);
     drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.3, fade, scale);
   }
 
@@ -406,7 +411,8 @@ function drawChidori(now) {
 
   ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 + Math.random() * 0.2) * fade})`;
   ctx.beginPath();
-  ctx.arc(x, y, s * 0.24 * (0.9 + Math.random() * 0.2), 0, Math.PI * 2);
+  // The core is about as wide as the palm.
+  ctx.arc(x, y, s * 0.5 * (0.95 + Math.random() * 0.1), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
