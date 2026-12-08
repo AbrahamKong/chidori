@@ -29,6 +29,7 @@ const SEALS = [
   { id: "horse", label: "午 Horse", key: "8", kanji: "午", name: "Horse 馬" },
   { id: "tiger", label: "寅 Tiger", key: "9", kanji: "寅", name: "Tiger 虎" },
   { id: "palm", label: "張開手掌 Palm", key: "p", kanji: "掌", name: "單手張開手掌" },
+  { id: "twoPalms", label: "雙手張開 Two Palms", key: "o", kanji: "雙", name: "雙手張開手掌" },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
@@ -41,7 +42,20 @@ const JUTSUS = [
     sequence: ["snake", "ram", "monkey", "boar", "horse", "tiger"], testKey: "f",
   },
   { id: "rasengan", name: "螺旋丸", banner: "螺旋丸！", sequence: ["palm"], testKey: "r" },
+  { id: "bigRasengan", name: "超大玉螺旋丸", banner: "超大玉螺旋丸！", sequence: ["twoPalms"], testKey: "b", effect: "rasengan", variant: "big" },
+  { id: "barrage", name: "螺旋多連丸", banner: "螺旋多連丸！", sequence: ["cross", "palm"], testKey: "n", effect: "rasengan", variant: "barrage" },
+  { id: "planetary", name: "行星螺旋丸", banner: "行星螺旋丸！", sequence: ["cross", "twoPalms"], testKey: "m", effect: "rasengan", variant: "planetary" },
+  { id: "shuriken", name: "風遁・螺旋手裏劍", banner: "風遁・螺旋手裏劍！", sequence: ["horse", "palm"], testKey: "s", effect: "rasengan", variant: "shuriken" },
+  { id: "tailed", name: "尾獸玉螺旋手裏劍", banner: "尾獸玉螺旋手裏劍！", sequence: ["horse", "twoPalms"], testKey: "t", effect: "rasengan", variant: "tailed" },
+  { id: "rainbow", name: "七彩螺旋丸", banner: "七彩螺旋丸！", sequence: ["hare", "palm"], testKey: "y", effect: "rasengan", variant: "rainbow" },
 ];
+// Each jutsu runs one effect; most share their id with it.
+for (const j of JUTSUS) j.effect ||= j.id;
+
+// When a finished sequence is also the start of a longer one (十字印 is
+// Shadow Clone but also starts Rasengan Barrage), wait this long for the next
+// seal before firing the short one.
+const PENDING_MS = 1200;
 
 // Optional reference pictures numbered in zodiac order (子 = 1 ... 亥 = 12).
 // The folder is gitignored, so they only show up when running locally; the
@@ -233,8 +247,12 @@ function updateStableSeal(seal) {
   }
 }
 
-// Every jutsu tracks its own progress through its seal sequence; the first one
-// to complete fires.
+let currentJutsu = null;
+let pending = null;
+
+// Every jutsu tracks its own progress through its seal sequence. When several
+// complete on the same seal the longest wins, and a short one that could still
+// grow into a longer one waits for the next seal.
 function onSeal(seal) {
   if (seal === "none" || activeJutsuId()) return;
   const now = performance.now();
@@ -250,9 +268,19 @@ function onSeal(seal) {
       progress[j.id] = 0;
     }
   }
-  const done = JUTSUS.find((j) => progress[j.id] === j.sequence.length);
-  if (done) activateJutsu(done);
+  const done = JUTSUS
+    .filter((j) => progress[j.id] === j.sequence.length)
+    .sort((a, b) => b.sequence.length - a.sequence.length)[0];
+  if (done) {
+    const couldGrow = JUTSUS.some((k) => k.sequence.length > progress[k.id] && progress[k.id] >= done.sequence.length);
+    if (couldGrow) pending = { jutsu: done, at: now };
+    else activateJutsu(done);
+  }
   renderSequence();
+}
+
+function checkPending(now) {
+  if (pending && now - pending.at > PENDING_MS) activateJutsu(pending.jutsu);
 }
 
 function checkSequenceTimeout(now) {
@@ -265,26 +293,39 @@ function checkSequenceTimeout(now) {
 }
 
 function activeJutsuId() {
-  if (chidori.active) return "chidori";
-  if (shadowClone.active) return "clone";
-  if (fireball.active) return "fireball";
-  if (rasengan.active) return "rasengan";
-  return null;
+  return currentJutsu?.id ?? null;
 }
 
+// Called by each effect when it finishes; several can run at once (Rasengan
+// Barrage runs the clones too), so only the jutsu's own effect clears it.
+function effectEnded(effect) {
+  if (currentJutsu?.effect === effect) currentJutsu = null;
+  renderSequence();
+}
+
+const RASENGAN_SOUND = {
+  big: { pitch: 0.6 },
+  shuriken: { pitch: 1.2, whistle: true },
+  tailed: { pitch: 0.5, whistle: true },
+  rainbow: { pitch: 1.3 },
+};
+
 function activateJutsu(jutsu) {
+  pending = null;
   if (activeJutsuId()) return;
   for (const j of JUTSUS) progress[j.id] = 0;
+  currentJutsu = jutsu;
   $("banner").textContent = jutsu.banner;
   replayAnimation($("banner"), "show");
-  if (jutsu.id === "chidori") activateChidori();
-  else if (jutsu.id === "clone") shadowClone.activate();
-  else if (jutsu.id === "rasengan") {
-    rasengan.activate();
-    sound.humStart();
-  } else {
+  if (jutsu.effect === "chidori") activateChidori();
+  else if (jutsu.effect === "clone") shadowClone.activate();
+  else if (jutsu.effect === "fireball") {
     fireball.activate();
     sound.roar();
+  } else {
+    if (jutsu.variant === "barrage") shadowClone.activate();
+    rasengan.activate(jutsu.variant);
+    sound.humStart(RASENGAN_SOUND[jutsu.variant]);
   }
   renderSequence();
 }
@@ -295,16 +336,17 @@ const shadowClone = createShadowClone({
   video,
   getSegmenter: () => segmenter,
   onPoof: () => sound.poof(),
-  onEnd: () => renderSequence(),
+  onEnd: () => effectEnded("clone"),
 });
 
 const rasengan = createRasengan({
   canvas,
   ctx,
   getHands: () => hands,
+  getCloneTransforms: () => shadowClone.transforms,
   onEnd: () => {
     sound.humStop();
-    renderSequence();
+    effectEnded("rasengan");
   },
 });
 
@@ -313,7 +355,7 @@ const fireball = createFireball({
   ctx,
   video,
   getFaceDetector: () => faceDetector,
-  onEnd: () => renderSequence(),
+  onEnd: () => effectEnded("fireball"),
 });
 
 // ---------- chidori ----------
@@ -329,7 +371,7 @@ const chidori = createChidori({
   onEnd: () => {
     canvas.classList.remove("shake");
     sound.stop();
-    renderSequence();
+    effectEnded("chidori");
   },
 });
 
@@ -477,7 +519,7 @@ const sound = (() => {
   // over a low buzzing tone that winds up as the ball forms.
   let humNodes = null;
 
-  function humStart() {
+  function humStart({ pitch = 1, whistle = false } = {}) {
     if (!$("soundOn").checked || !ensure()) return;
     humStop();
     const now = ac.currentTime;
@@ -486,7 +528,7 @@ const sound = (() => {
     src.loop = true;
     const bandpass = ac.createBiquadFilter();
     bandpass.type = "bandpass";
-    bandpass.frequency.value = 700;
+    bandpass.frequency.value = 700 * pitch;
     bandpass.Q.value = 1.2;
     const lfo = ac.createOscillator();
     lfo.frequency.value = 9;
@@ -495,8 +537,8 @@ const sound = (() => {
     lfo.connect(lfoGain).connect(bandpass.frequency);
     const tone = ac.createOscillator();
     tone.type = "sawtooth";
-    tone.frequency.setValueAtTime(60, now);
-    tone.frequency.exponentialRampToValueAtTime(110, now + 0.6);
+    tone.frequency.setValueAtTime(60 * pitch, now);
+    tone.frequency.exponentialRampToValueAtTime(110 * pitch, now + 0.6);
     const toneFilter = ac.createBiquadFilter();
     toneFilter.type = "lowpass";
     toneFilter.frequency.value = 400;
@@ -511,7 +553,23 @@ const sound = (() => {
     src.start();
     lfo.start();
     tone.start();
-    humNodes = { sources: [src, lfo, tone], master };
+    const sources = [src, lfo, tone];
+    // Rasenshuriken scream: a high whistle of narrow band-passed noise.
+    if (whistle) {
+      const air = ac.createBufferSource();
+      air.buffer = noise(2);
+      air.loop = true;
+      const narrow = ac.createBiquadFilter();
+      narrow.type = "bandpass";
+      narrow.frequency.value = 2600;
+      narrow.Q.value = 8;
+      const airGain = ac.createGain();
+      airGain.gain.value = 1.4;
+      air.connect(narrow).connect(airGain).connect(master);
+      air.start();
+      sources.push(air);
+    }
+    humNodes = { sources, master };
   }
 
   function humStop() {
@@ -564,6 +622,14 @@ function drawSkeleton() {
 
 function renderSequence() {
   const active = activeJutsuId();
+  let anyShown = false;
+  for (const row of $("sequence").querySelectorAll(".hud-row")) {
+    const id = row.dataset.jutsu;
+    const shown = active ? active === id : progress[id] > 0 || pending?.jutsu.id === id;
+    row.hidden = !shown;
+    anyShown ||= shown;
+  }
+  $("sequence").hidden = !anyShown;
   for (const j of JUTSUS) {
     for (const container of [$("sequence"), $("guide")]) {
       container.querySelectorAll(`[data-jutsu="${j.id}"] .seal, [data-jutsu="${j.id}"] .card`).forEach((el, i) => {
@@ -760,6 +826,7 @@ function loop() {
 
   updateSession(now);
   checkSequenceTimeout(now);
+  checkPending(now);
   drawVideo();
   shadowClone.draw(now);
   drawSkeleton();

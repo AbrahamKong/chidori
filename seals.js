@@ -320,4 +320,25 @@ const palm = svg("palm", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm };
+// 超大玉螺旋丸 pose: both hands open side by side, palms toward the camera,
+// as if holding a huge ball. Seen from the front, each thumb points inward.
+const twoPalms = svg("twoPalms", [
+  forearm("62,192 116,192 122,246 56,246", "a"),
+  forearm("184,192 238,192 244,246 178,246", "b"),
+  layer("twoPalms", [
+    finger(60, 132, LEN.pinky * 0.8, -18, { w: 12, nail: false, glove: 0.18 }),
+    finger(74, 128, LEN.ring * 0.8, -8, { w: 13, nail: false, glove: 0.18 }),
+    finger(89, 126, LEN.middle * 0.8, 0, { w: 13, nail: false, glove: 0.18 }),
+    finger(104, 128, LEN.index * 0.8, 8, { w: 13, nail: false, glove: 0.18 }),
+    thumb(114, 168, LEN.thumb * 0.8, 58, { w: 16, nail: false }),
+    handPalm(52, 122, 66, 66),
+    finger(240, 132, LEN.pinky * 0.8, 18, { w: 12, nail: false, glove: 0.18 }),
+    finger(226, 128, LEN.ring * 0.8, 8, { w: 13, nail: false, glove: 0.18 }),
+    finger(211, 126, LEN.middle * 0.8, 0, { w: 13, nail: false, glove: 0.18 }),
+    finger(196, 128, LEN.index * 0.8, -8, { w: 13, nail: false, glove: 0.18 }),
+    thumb(186, 168, LEN.thumb * 0.8, -58, { w: 16, nail: false }),
+    handPalm(182, 122, 66, 66),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm, twoPalms };

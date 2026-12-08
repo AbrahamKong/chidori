@@ -23,7 +23,7 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
   const mctx = mask.getContext("2d");
   let maskImage = null;
   let hasMask = false;
-  const state = { active: false, startedAt: 0, until: 0, puffs: [], entered: new Set(), exited: new Set() };
+  const state = { active: false, startedAt: 0, until: 0, puffs: [], entered: new Set(), exited: new Set(), transforms: [] };
 
   function activate() {
     const now = performance.now();
@@ -127,6 +127,7 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
     if (now > state.until) {
       state.active = false;
       state.puffs = [];
+      state.transforms = [];
       onEnd();
       return;
     }
@@ -135,6 +136,7 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
     updateMask(now);
     buildPerson();
 
+    state.transforms = [];
     CLONES.forEach((c, i) => {
       const p = placement(c);
       const cx = p.x + p.w / 2, cy = p.y + p.h * 0.5;
@@ -150,6 +152,9 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
         if (i === 0) onPoof();
       }
       const alpha = Math.min(clamp01((t - c.delay - 60) / FADE_MS), clamp01(1 - (t - leaveAt - 60) / FADE_MS));
+      // Where a point of the real frame lands in this clone, for effects that
+      // follow the clones' hands: (ox + x * s, oy + y * s).
+      state.transforms.push({ ox: p.x, oy: p.y, s: c.scale, alpha });
       if (alpha <= 0) return;
       ctx.save();
       // Without a segmentation mask the whole frame is copied, so keep it faint.
@@ -167,6 +172,9 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
     draw,
     get active() {
       return state.active;
+    },
+    get transforms() {
+      return state.transforms;
     },
   };
 }
