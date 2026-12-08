@@ -6,8 +6,8 @@
 // spinning in every direction; a few wind rings orbit just outside. Each ball
 // is drawn twice: crisp, and onto an offscreen layer that is blurred back on
 // as bloom. Variants change the size and colors, add orbiting moons, shuriken
-// blades, black flames, sand and a sealing ring, put a ball in each shadow
-// clone's hand, or hold nine shuriken at once.
+// blades, Shukaku's markings and black orbs, a black vortex trailing black
+// flame, put a ball in each shadow clone's hand, or hold nine shuriken at once.
 //
 // Swinging the hand fast or pushing it toward the camera throws the ball: it
 // leaves the hand, flies on, and bursts.
@@ -18,7 +18,9 @@ const SMALL_SWIRLS = 14;
 const RINGS = 3;
 const MOONS = 3;
 const BLADES = 4;
-const SAND = 90;
+const MARKINGS = 14;
+const ORBS = 5;
+const TENDRILS = 34;
 
 // Throwing: needs the ball fully formed, then a hand moving faster than this
 // many palm sizes per second, or growing this much (moving toward the camera)
@@ -80,18 +82,26 @@ const DARK = {
   blade: [255, 150, 70],
 };
 
-// Magnet Release (Shukaku's sand): golden sand.
-const SAND_GOLD = paletteFrom([215, 170, 90]);
+// Magnet Release (Shukaku's chakra): a solid white ball carrying Shukaku's
+// black markings, with a soft warm glow.
+const MAGNET = {
+  body: [[255, 252, 245, 1], [245, 238, 225, 1], [215, 205, 185, 1], [150, 140, 125, 1]],
+  swirl: [255, 250, 235],
+  glow: [255, 235, 200],
+  haze: [255, 245, 225],
+  ambient: [255, 225, 170],
+  blade: [255, 250, 240],
+};
 
-// Scorch Release: a black core wreathed in Kagutsuchi's black flames, with the
-// Rasenshuriken's pale blue blades.
+// Scorch Release: a black vortex wrapped in Kagutsuchi's black flames, with a
+// faint purple glow.
 const SCORCH = {
-  body: [[20, 8, 30, 0.97], [60, 20, 90, 0.95], [120, 60, 200, 0.85], [200, 170, 255, 0.9]],
-  swirl: [200, 175, 255],
-  glow: [140, 80, 255],
-  haze: [170, 130, 255],
-  ambient: [120, 70, 230],
-  blade: [215, 235, 255],
+  body: [[70, 70, 80, 1], [25, 25, 30, 1], [8, 8, 10, 1], [110, 95, 140, 0.95]],
+  swirl: [170, 170, 185],
+  glow: [120, 70, 200],
+  haze: [90, 60, 150],
+  ambient: [90, 45, 160],
+  blade: [170, 170, 185],
 };
 
 // One color per tailed beast, one to nine.
@@ -131,8 +141,8 @@ export const VARIANTS = {
   shuriken: { size: 0.8, palette: BLUE, shuriken: true, bladeSize: 5.3 },
   tailed: { size: 0.9, palette: DARK, shuriken: true, bladeSize: 4.6 },
   rainbow: { size: 0.95, palette: BLUE, rainbow: true },
-  magnet: { size: 1, palette: SAND_GOLD, sand: true, seal: true },
-  scorch: { size: 1.3, palette: SCORCH, twoHands: true, shuriken: true, bladeSize: 5, blackFlames: true, autoThrow: 2.6 },
+  magnet: { size: 1, palette: MAGNET, markings: true, orbs: true, swirlCount: 6 },
+  scorch: { size: 1.1, palette: SCORCH, twoHands: true, vortex: true, tendrils: true, blackFlames: true, autoThrow: 2.6, swirlCount: 0 },
   nineTails: { size: 0.55, palette: BLUE, twoHands: true, nine: true, shuriken: true, bladeSize: 3.4, autoThrow: 3 },
 };
 
@@ -199,7 +209,9 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     history: [],
     swirls: [],
     rings: [],
-    sand: [],
+    markings: [],
+    orbs: [],
+    tendrils: [],
     flames: [],
     thrown: null,
   };
@@ -215,7 +227,25 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       history: [],
       swirls: randomOrbits(SWIRLS, 0.25, 0.98),
       rings: randomOrbits(RINGS, 1.12, 1.3),
-      sand: randomOrbits(SAND, 1.05, 1.6),
+      markings: Array.from({ length: MARKINGS }, () => ({
+        lat: (Math.random() - 0.5) * 2.4,
+        lon: Math.random() * Math.PI * 2,
+        size: 0.26 + Math.random() * 0.14,
+        turn: Math.random() * Math.PI * 2,
+      })),
+      orbs: Array.from({ length: ORBS }, (_, i) => ({
+        r: 1.7 + Math.random() * 0.9,
+        phase: (i / ORBS) * Math.PI * 2 + Math.random() * 0.5,
+        speed: 0.4 + Math.random() * 0.4,
+        size: 0.26 + Math.random() * 0.14,
+      })),
+      tendrils: Array.from({ length: TENDRILS }, () => ({
+        spread: (Math.random() - 0.5) * 2,
+        len: 1.8 + Math.random() * 3,
+        width: 0.14 + Math.random() * 0.24,
+        phase: Math.random() * Math.PI * 2,
+        curl: 0.5 + Math.random() * 0.9,
+      })),
       flames: [],
       thrown: null,
     });
@@ -304,6 +334,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
   }
 
   function drawSwirls(c, R, t, alpha, widthScale, pal, useGlow, count = SWIRLS) {
+    if (!count) return;
     c.lineCap = "round";
     for (let i = 0; i < count; i++) {
       const o = state.swirls[i];
@@ -331,12 +362,14 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     for (let i = 0; i < BLADES; i++) {
       const a = spin + (i * Math.PI * 2) / BLADES;
       const p = (ang, r) => [Math.cos(ang) * r, Math.sin(ang) * r];
+      // A broad root hugging the ball, sweeping out to a sharp tip.
       c.beginPath();
-      c.moveTo(...p(a - 0.25, R * 0.9));
-      c.quadraticCurveTo(...p(a + 0.1, R * reach * 0.66), ...p(a + 0.45, R * reach));
-      c.quadraticCurveTo(...p(a + 0.05, R * reach * 0.57), ...p(a + 0.3, R * 0.9));
+      c.moveTo(...p(a - 0.6, R * 0.85));
+      c.quadraticCurveTo(...p(a - 0.05, R * reach * 0.55), ...p(a + 0.45, R * reach));
+      c.quadraticCurveTo(...p(a + 0.35, R * reach * 0.42), ...p(a + 0.75, R * 0.85));
+      c.arc(0, 0, R * 0.85, a + 0.75, a - 0.6, true);
       c.closePath();
-      c.fillStyle = rgba(color, 0.55 * alpha);
+      c.fillStyle = rgba(color, 0.6 * alpha);
       c.fill();
     }
     c.lineWidth = R * 0.08;
@@ -347,39 +380,106 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     c.restore();
   }
 
-  // Magnet Release: sand grains on wide orbits around the ball.
-  function drawSand(c, R, t, alpha, color) {
-    c.fillStyle = rgba(color, 0.9 * alpha);
-    for (const o of state.sand) {
-      const a = o.phase + t * o.speed * 0.35;
-      const px = Math.cos(a) * o.r * R, py = Math.sin(a) * o.r * R * o.squash;
-      const x = px * Math.cos(o.tilt) - py * Math.sin(o.tilt);
-      const y = px * Math.sin(o.tilt) + py * Math.cos(o.tilt);
-      c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+  // Magnet Release: Shukaku's black markings (rings with a hooked tail) on the
+  // ball's surface. They ride around as the sphere turns and flatten toward
+  // its edge, so the ball reads as solid and rotating.
+  function drawMarkings(c, R, t, alpha) {
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, R * 0.99, 0, Math.PI * 2);
+    c.clip();
+    for (const m of state.markings) {
+      const lon = m.lon + t * 1.1;
+      const depth = Math.cos(m.lat) * Math.cos(lon);
+      if (depth <= 0.02) continue;
+      const x = R * Math.cos(m.lat) * Math.sin(lon), y = R * Math.sin(m.lat) * 0.97;
+      const s = m.size * R;
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.atan2(y, x));
+      c.scale(Math.max(0.15, depth), 1);
+      c.rotate(m.turn);
+      c.strokeStyle = c.fillStyle = `rgba(12, 8, 4, ${alpha * Math.min(1, depth * 3)})`;
+      c.lineWidth = s * 0.3;
+      c.lineCap = "round";
+      c.beginPath();
+      c.arc(0, 0, s * 0.62, 0.4, Math.PI * 2 - 0.4);
+      c.quadraticCurveTo(s * 1.4, -s * 0.2, s * 1.5, s * 0.6);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, s * 0.22, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Black orbs drifting around the Magnet Release ball.
+  function drawOrbs(c, R, t, alpha) {
+    for (const o of state.orbs) {
+      const a = o.phase + t * o.speed;
+      const x = Math.cos(a) * o.r * R;
+      const y = Math.sin(a) * o.r * R * 0.6 + Math.sin(t * 1.5 + o.phase) * R * 0.15;
+      const r = o.size * R;
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.05, x, y, r);
+      g.addColorStop(0, `rgba(90, 90, 95, ${alpha})`);
+      g.addColorStop(0.4, `rgba(15, 15, 18, ${alpha})`);
+      g.addColorStop(1, `rgba(0, 0, 0, ${alpha})`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
     }
   }
 
-  // A slowly turning ring of 封 (seal) characters.
-  function drawSealRing(c, R, t, alpha, color) {
+  // Scorch Release core: a spiral winding into the middle of the black ball.
+  function drawVortex(c, R, t, alpha, color) {
     c.save();
-    c.rotate(t * 0.6);
-    c.fillStyle = rgba(color, 0.85 * alpha);
-    c.font = `700 ${Math.max(10, R * 0.32)}px sans-serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    for (let i = 0; i < 8; i++) {
-      c.save();
-      c.rotate((i * Math.PI * 2) / 8);
-      c.fillText("封", 0, -R * 1.85);
-      c.restore();
+    c.lineCap = "round";
+    for (const [offset, a] of [[0, 0.85], [Math.PI, 0.45]]) {
+      c.strokeStyle = rgba(color, a * alpha);
+      c.lineWidth = Math.max(1, R * 0.045);
+      c.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const f = i / 160;
+        const ang = offset + f * Math.PI * 2 * 4.5 - t * 9;
+        const r = R * 0.95 * f;
+        if (i === 0) c.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        else c.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      c.stroke();
     }
-    c.lineWidth = Math.max(1, R * 0.03);
-    c.strokeStyle = rgba(color, 0.5 * alpha);
-    c.beginPath();
-    c.arc(0, 0, R * 1.6, 0, Math.PI * 2);
-    c.arc(0, 0, R * 2.1, 0, Math.PI * 2);
-    c.stroke();
     c.restore();
+  }
+
+  // Scorch Release flames: long black feathers of fire. Held, they whirl
+  // around the ball; thrown, they stream out behind it like a comet's tail.
+  function drawTendrils(c, R, t, alpha, color) {
+    const th = state.thrown;
+    const back = th ? Math.atan2(-th.vy, -th.vx) : null;
+    c.fillStyle = color;
+    for (const d of state.tendrils) {
+      const dir = back === null ? d.phase + t * 3 + d.spread * 0.4 : back + d.spread * 0.6;
+      const len = R * d.len * (th ? 1 : 0.8);
+      const half = d.width * 0.9;
+      // An S-shaped sweep that writhes over time, like a lick of flame.
+      const wave = Math.sin(t * 6 + d.phase) * R * d.curl;
+      const ux = Math.cos(dir), uy = Math.sin(dir), nx = -uy, ny = ux;
+      const at = (k, side) => {
+        const off = wave * Math.sin(k * Math.PI * 1.4) + side * R * d.width * (1 - k);
+        return [ux * (R * 0.9 + len * k) + nx * off, uy * (R * 0.9 + len * k) + ny * off];
+      };
+      const b1 = [Math.cos(dir - half) * R * 0.9, Math.sin(dir - half) * R * 0.9];
+      const b2 = [Math.cos(dir + half) * R * 0.9, Math.sin(dir + half) * R * 0.9];
+      c.globalAlpha = alpha;
+      c.beginPath();
+      c.moveTo(...b1);
+      c.bezierCurveTo(...at(0.3, -1), ...at(0.65, -0.6), ...at(1, 0));
+      c.bezierCurveTo(...at(0.65, 0.6), ...at(0.3, 1), ...b2);
+      c.closePath();
+      c.fill();
+    }
+    c.globalAlpha = 1;
   }
 
   function drawBody(c, R, alpha, pal) {
@@ -427,7 +527,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       return balls;
     }
 
-    balls.push({ ...m, alpha: fade, z: 0, pal, main: true, swirls: SWIRLS });
+    balls.push({ ...m, alpha: fade, z: 0, pal, main: true, swirls: v.swirlCount ?? SWIRLS });
     if (v.moons) {
       for (let i = 0; i < MOONS; i++) {
         const a = t * 2.6 + (i * Math.PI * 2) / MOONS;
@@ -573,6 +673,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         gctx.fill();
         drawSwirls(gctx, b.R, t, b.alpha, 4 * scale, b.pal, true, b.swirls);
         if (v.shuriken && b.main) drawBlades(gctx, b.R, t, b.alpha, b.pal.glow, v.bladeSize);
+        if (v.tendrils && b.main) drawTendrils(gctx, b.R, t, 0.6 * b.alpha, rgba(b.pal.glow, 1));
       }
 
       const mainScale = strokeScale(main.R);
@@ -589,6 +690,13 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         ctx.drawImage(glow, 0, 0, W, H);
         ctx.globalAlpha = 1;
       }
+      ctx.restore();
+    }
+
+    if (v.tendrils && !bursting) {
+      ctx.save();
+      ctx.translate(main.x, main.y);
+      drawTendrils(ctx, main.R, t, 0.95 * fade, "rgb(6, 5, 9)");
       ctx.restore();
     }
 
@@ -616,11 +724,13 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
         ctx.save();
         ctx.translate(b.x, b.y);
         drawBody(ctx, b.R, b.alpha, b.pal);
+        if (v.vortex && b.main) drawVortex(ctx, b.R, t, b.alpha, b.pal.swirl);
+        if (v.markings && b.main) drawMarkings(ctx, b.R, t, b.alpha);
         ctx.globalCompositeOperation = "lighter";
         drawSwirls(ctx, b.R, t, 0.9 * b.alpha, 1.6 * strokeScale(b.R), b.pal, false, b.swirls);
         if (v.shuriken && b.main) drawBlades(ctx, b.R, t, b.alpha, b.pal.blade, v.bladeSize);
-        if (v.sand && b.main) drawSand(ctx, b.R, t, b.alpha, b.pal.blade);
-        if (v.seal && b.main) drawSealRing(ctx, b.R, t, b.alpha, b.pal.blade);
+        ctx.globalCompositeOperation = "source-over";
+        if (v.orbs && b.main) drawOrbs(ctx, b.R, t, b.alpha);
         ctx.restore();
       }
     }
