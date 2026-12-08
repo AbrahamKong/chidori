@@ -72,7 +72,8 @@ function svg(id, layers) {
 
 // 丑 Ox: hand A lies flat with its fingers pointing across. Hand B comes up
 // from below and its index finger weaves up between A's fingers: in front of
-// A's ring and little fingers, behind A's index and middle fingers.
+// A's ring and little fingers, behind A's index and middle fingers. A's thumb
+// is tucked out of sight behind the hand, as in the manga chart.
 const ox = svg("ox", [
   layer("ox", [
     forearm("-10,96 70,92 70,146 -10,150", "a"),
@@ -81,7 +82,7 @@ const ox = svg("ox", [
   ].join("")),
   layer("ox", [
     forearm("226,170 310,182 310,236 214,228", "b"),
-    finger(186, 178, 168, 0),
+    finger(186, 178, 168, 0, { glove: 0.16 }),
     finger(205, 172, 22, 0, { curled: true, glove: 0.5 }),
     finger(221, 174, 20, 0, { curled: true, glove: 0.5 }),
     finger(236, 178, 16, 0, { w: 14, curled: true, glove: 0.5 }),
@@ -92,7 +93,6 @@ const ox = svg("ox", [
     finger(140, 103, 104, 90),
     finger(140, 117, 110, 90),
     handBack(62, 86, 84, 68),
-    thumb(92, 92, 46, -18),
   ].join("")),
 ]);
 
