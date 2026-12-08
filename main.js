@@ -1,0 +1,603 @@
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+const SEALS = [
+  { id: "ox", label: "丑 Ox", key: "1" },
+  { id: "hare", label: "卯 Hare", key: "2" },
+  { id: "monkey", label: "申 Monkey", key: "3" },
+  { id: "none", label: "無（沒結印）", key: "0" },
+];
+const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
+const CHIDORI_SEQUENCE = ["ox", "hare", "monkey"];
+
+const STORAGE_KEY = "chidori-samples-v1";
+const MAX_SAMPLES_PER_SEAL = 300;
+const RECORD_INTERVAL_MS = 80;
+const K = 7;
+const MIN_CONFIDENCE = 0.6;
+const STABLE_FRAMES = 6;
+const SEQUENCE_TIMEOUT_MS = 4000;
+const CHIDORI_DURATION_MS = 10000;
+
+const $ = (id) => document.getElementById(id);
+const video = $("video");
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+
+let landmarker = null;
+let hands = [];
+let prediction = null;
+let samples = loadSamples();
+let recordingSeal = null;
+let lastRecordAt = 0;
+
+// ---------- samples ----------
+
+function loadSamples() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSamples() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+  } catch (err) {
+    setStatus(`無法儲存樣本：${err.message}`);
+  }
+}
+
+// Normalize both hands together so the feature captures how the hands relate
+// to each other, independent of where they are in the frame or how big.
+function featuresFrom(detected) {
+  if (!detected.length) return null;
+  const sorted = [...detected].sort((a, b) => a[0].x - b[0].x).slice(0, 2);
+  const pts = sorted.flat();
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of pts) { cx += p.x; cy += p.y; cz += p.z; }
+  cx /= pts.length; cy /= pts.length; cz /= pts.length;
+  let scale = 0;
+  for (const p of pts) scale = Math.max(scale, Math.hypot(p.x - cx, p.y - cy));
+  scale ||= 1;
+  const v = [];
+  for (const p of pts) v.push((p.x - cx) / scale, (p.y - cy) / scale, ((p.z - cz) / scale) * 0.5);
+  return { count: sorted.length, v };
+}
+
+function maybeRecord(features, now) {
+  if (!recordingSeal || !features || now - lastRecordAt < RECORD_INTERVAL_MS) return;
+  lastRecordAt = now;
+  if (samples.filter((s) => s.seal === recordingSeal).length >= MAX_SAMPLES_PER_SEAL) {
+    samples.splice(samples.findIndex((s) => s.seal === recordingSeal), 1);
+  }
+  samples.push({
+    seal: recordingSeal,
+    count: features.count,
+    v: features.v.map((n) => Math.round(n * 1000) / 1000),
+  });
+  renderCounts();
+}
+
+function classify(features) {
+  if (!features) return null;
+  const candidates = samples.filter((s) => s.count === features.count);
+  if (candidates.length < 3) return null;
+  const nearest = candidates
+    .map((s) => {
+      let d = 0;
+      for (let i = 0; i < s.v.length; i++) d += (s.v[i] - features.v[i]) ** 2;
+      return { seal: s.seal, d };
+    })
+    .sort((a, b) => a.d - b.d)
+    .slice(0, K);
+  const votes = {};
+  for (const n of nearest) votes[n.seal] = (votes[n.seal] || 0) + 1;
+  const [seal, count] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  return { seal, confidence: count / nearest.length };
+}
+
+// ---------- seal sequence ----------
+
+let candidateSeal = null;
+let candidateFrames = 0;
+let stableSeal = "none";
+let progress = 0;
+let lastSealAt = 0;
+
+function updateStableSeal(seal) {
+  if (seal === candidateSeal) {
+    candidateFrames++;
+  } else {
+    candidateSeal = seal;
+    candidateFrames = 1;
+  }
+  if (candidateFrames >= STABLE_FRAMES && stableSeal !== candidateSeal) {
+    stableSeal = candidateSeal;
+    onSeal(stableSeal);
+  }
+}
+
+function onSeal(seal) {
+  if (seal === "none" || chidori.active) return;
+  const now = performance.now();
+  if (seal === CHIDORI_SEQUENCE[progress]) {
+    progress++;
+    lastSealAt = now;
+    if (progress === CHIDORI_SEQUENCE.length) {
+      progress = 0;
+      activateChidori();
+    }
+  } else if (seal === CHIDORI_SEQUENCE[0]) {
+    progress = 1;
+    lastSealAt = now;
+  } else if (seal !== CHIDORI_SEQUENCE[progress - 1]) {
+    progress = 0;
+  }
+  renderSequence();
+}
+
+function checkSequenceTimeout(now) {
+  if (progress > 0 && now - lastSealAt > SEQUENCE_TIMEOUT_MS) {
+    progress = 0;
+    renderSequence();
+  }
+}
+
+// ---------- chidori ----------
+
+const chidori = {
+  active: false,
+  startedAt: 0,
+  until: 0,
+  hasAnchor: false,
+  x: 0,
+  y: 0,
+  size: 60,
+  trail: [],
+  sparks: [],
+};
+
+function activateChidori() {
+  const now = performance.now();
+  Object.assign(chidori, { active: true, startedAt: now, until: now + CHIDORI_DURATION_MS, trail: [], sparks: [] });
+  replayAnimation($("banner"), "show");
+  replayAnimation($("flash"), "go");
+  canvas.classList.add("shake");
+  sound.start();
+  renderSequence();
+}
+
+function endChidori() {
+  chidori.active = false;
+  canvas.classList.remove("shake");
+  sound.stop();
+  renderSequence();
+}
+
+function toPx(p) {
+  return { x: p.x * canvas.width, y: p.y * canvas.height };
+}
+
+// The user's right hand shows up on the right side of the mirrored view.
+function pickChidoriHand() {
+  if (!hands.length) return null;
+  return hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
+}
+
+function updateChidori(now) {
+  if (!chidori.active) return;
+  if (now > chidori.until) {
+    endChidori();
+    return;
+  }
+  const hand = pickChidoriHand();
+  if (hand) {
+    const palm = [0, 5, 9, 13, 17].map((i) => toPx(hand[i]));
+    const x = palm.reduce((s, p) => s + p.x, 0) / palm.length;
+    const y = palm.reduce((s, p) => s + p.y, 0) / palm.length;
+    const size = Math.hypot(palm[0].x - palm[2].x, palm[0].y - palm[2].y);
+    if (chidori.hasAnchor) {
+      chidori.x += (x - chidori.x) * 0.5;
+      chidori.y += (y - chidori.y) * 0.5;
+      chidori.size += (size - chidori.size) * 0.3;
+    } else {
+      Object.assign(chidori, { x, y, size, hasAnchor: true });
+    }
+  }
+  chidori.trail.push({ x: chidori.x, y: chidori.y, t: now });
+  chidori.trail = chidori.trail.filter((p) => now - p.t < 250);
+}
+
+// Midpoint displacement: repeatedly split each segment and nudge the midpoint
+// sideways, halving the nudge each pass, to get a jagged bolt.
+function lightningPoints(a, b, roughness) {
+  let pts = [a, b];
+  let offset = roughness;
+  for (let pass = 0; pass < 5; pass++) {
+    const next = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const dx = q.x - p.x, dy = q.y - p.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const n = (Math.random() * 2 - 1) * offset;
+      next.push({ x: (p.x + q.x) / 2 - (dy / len) * n, y: (p.y + q.y) / 2 + (dx / len) * n }, q);
+    }
+    pts = next;
+    offset /= 2;
+  }
+  return pts;
+}
+
+function strokePath(pts, width, color, blur) {
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+}
+
+function drawLightning(a, b, roughness, alpha, scale, branch = true) {
+  const pts = lightningPoints(a, b, roughness);
+  strokePath(pts, 7 * scale, `rgba(60, 140, 255, ${0.35 * alpha})`, 18 * scale);
+  strokePath(pts, 2.6 * scale, `rgba(150, 210, 255, ${0.85 * alpha})`, 8 * scale);
+  strokePath(pts, 1.1 * scale, `rgba(255, 255, 255, ${alpha})`, 0);
+  if (branch && Math.random() < 0.35) {
+    const from = pts[Math.floor(pts.length * (0.3 + Math.random() * 0.4))];
+    const dir = Math.atan2(b.y - a.y, b.x - a.x) + (Math.random() - 0.5) * 1.6;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.45;
+    const to = { x: from.x + Math.cos(dir) * len, y: from.y + Math.sin(dir) * len };
+    drawLightning(from, to, len * 0.3, alpha * 0.7, scale * 0.6, false);
+  }
+}
+
+function drawChidori(now) {
+  if (!chidori.active || !chidori.hasAnchor) return;
+  const fade = Math.max(0, Math.min(1, (chidori.until - now) / 600, (now - chidori.startedAt) / 150));
+  const { x, y } = chidori;
+  const s = Math.max(chidori.size, 20);
+  const scale = s / 60;
+
+  ctx.save();
+  ctx.fillStyle = `rgba(0, 8, 25, ${0.45 * fade})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "lighter";
+
+  const r = s * (2.2 + Math.random() * 0.4);
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+  glow.addColorStop(0, `rgba(220, 240, 255, ${0.9 * fade})`);
+  glow.addColorStop(0.25, `rgba(110, 180, 255, ${0.55 * fade})`);
+  glow.addColorStop(1, "rgba(30, 80, 255, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lightning dragged behind the hand when it moves fast.
+  for (let i = 1; i < chidori.trail.length; i++) {
+    const a = chidori.trail[i - 1], b = chidori.trail[i];
+    if (Math.hypot(b.x - a.x, b.y - a.y) > s * 0.3) drawLightning(a, b, s * 0.4, fade * 0.6, scale, false);
+  }
+
+  const bolts = 9 + Math.floor(Math.random() * 5);
+  for (let i = 0; i < bolts; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const len = s * (0.9 + Math.random() * 1.8);
+    drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.28, fade, scale);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = s * (0.08 + Math.random() * 0.15);
+    chidori.sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 });
+  }
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 1.5 * scale;
+  for (const p of chidori.sparks) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += s * 0.004;
+    p.life -= 0.06;
+    ctx.strokeStyle = `rgba(200, 230, 255, ${Math.max(0, p.life) * fade})`;
+    ctx.beginPath();
+    ctx.moveTo(p.x - p.vx * 2, p.y - p.vy * 2);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+  chidori.sparks = chidori.sparks.filter((p) => p.life > 0);
+
+  ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 + Math.random() * 0.2) * fade})`;
+  ctx.beginPath();
+  ctx.arc(x, y, s * 0.28 * (0.85 + Math.random() * 0.3), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ---------- sound ----------
+
+const sound = (() => {
+  let ac = null;
+  let nodes = null;
+
+  function ensure() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!ac && AC) ac = new AC();
+    if (ac?.state === "suspended") ac.resume();
+    return ac;
+  }
+
+  function noise(seconds) {
+    const buffer = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  function start() {
+    if (!$("soundOn").checked || !ensure()) return;
+    stop();
+    const now = ac.currentTime;
+
+    // Opening thunder crack.
+    const burst = ac.createBufferSource();
+    burst.buffer = noise(1);
+    const lowpass = ac.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 900;
+    const burstGain = ac.createGain();
+    burstGain.gain.setValueAtTime(0.9, now);
+    burstGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+    burst.connect(lowpass).connect(burstGain).connect(ac.destination);
+    burst.start(now);
+    burst.stop(now + 1);
+
+    // The "thousand birds" chirp: band-passed noise with a wobbling center
+    // frequency and randomly flickering volume.
+    const src = ac.createBufferSource();
+    src.buffer = noise(2);
+    src.loop = true;
+    const bandpass = ac.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.value = 3200;
+    bandpass.Q.value = 2.5;
+    const lfo = ac.createOscillator();
+    lfo.frequency.value = 14;
+    const lfoGain = ac.createGain();
+    lfoGain.gain.value = 1400;
+    lfo.connect(lfoGain).connect(bandpass.frequency);
+    const crackle = ac.createGain();
+    crackle.gain.value = 0;
+    const master = ac.createGain();
+    master.gain.setValueAtTime(0, now);
+    master.gain.linearRampToValueAtTime(0.5, now + 0.15);
+    src.connect(bandpass).connect(crackle).connect(master).connect(ac.destination);
+    src.start();
+    lfo.start();
+    const timer = setInterval(() => {
+      crackle.gain.setTargetAtTime(0.4 + Math.random() * 0.9, ac.currentTime, 0.01);
+    }, 35);
+    nodes = { src, lfo, master, timer };
+  }
+
+  function stop() {
+    if (!nodes) return;
+    const { src, lfo, master, timer } = nodes;
+    nodes = null;
+    clearInterval(timer);
+    const t = ac.currentTime;
+    master.gain.cancelScheduledValues(t);
+    master.gain.setValueAtTime(master.gain.value, t);
+    master.gain.linearRampToValueAtTime(0, t + 0.3);
+    src.stop(t + 0.35);
+    lfo.stop(t + 0.35);
+  }
+
+  return { ensure, start, stop };
+})();
+
+// ---------- rendering ----------
+
+function drawVideo() {
+  ctx.save();
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
+
+function drawSkeleton() {
+  if (!$("showSkeleton").checked) return;
+  const scale = canvas.width / 640;
+  ctx.save();
+  ctx.lineWidth = 2 * scale;
+  ctx.strokeStyle = "rgba(108, 196, 255, 0.8)";
+  ctx.fillStyle = "#fff";
+  for (const hand of hands) {
+    const pts = hand.map(toPx);
+    for (const { start, end } of HandLandmarker.HAND_CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(pts[start].x, pts[start].y);
+      ctx.lineTo(pts[end].x, pts[end].y);
+      ctx.stroke();
+    }
+    for (const p of pts) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function renderSequence() {
+  document.querySelectorAll("#sequence .seal").forEach((el, i) => {
+    el.classList.toggle("done", chidori.active || i < progress);
+    el.classList.toggle("next", !chidori.active && i === progress);
+  });
+}
+
+function renderCurrent() {
+  const el = $("current");
+  if (!hands.length) el.textContent = "沒偵測到手";
+  else if (!prediction) el.textContent = "請先在右邊錄手印樣本";
+  else el.textContent = `${SEAL_NAMES[prediction.seal]}  ${Math.round(prediction.confidence * 100)}%`;
+}
+
+function renderTrainButtons() {
+  const container = $("trainButtons");
+  container.innerHTML = "";
+  for (const seal of SEALS) {
+    const btn = document.createElement("button");
+    btn.dataset.seal = seal.id;
+    btn.innerHTML = `<b>${seal.label}</b><span class="count"></span><kbd>${seal.key}</kbd>`;
+    btn.addEventListener("pointerdown", (e) => {
+      btn.setPointerCapture(e.pointerId);
+      startRecording(seal.id);
+    });
+    btn.addEventListener("pointerup", stopRecording);
+    btn.addEventListener("pointercancel", stopRecording);
+    container.append(btn);
+  }
+  renderCounts();
+}
+
+function renderCounts() {
+  for (const btn of $("trainButtons").children) {
+    const n = samples.filter((s) => s.seal === btn.dataset.seal).length;
+    btn.querySelector(".count").textContent = n;
+    btn.classList.toggle("recording", btn.dataset.seal === recordingSeal);
+  }
+}
+
+function startRecording(seal) {
+  recordingSeal = seal;
+  renderCounts();
+}
+
+function stopRecording() {
+  if (!recordingSeal) return;
+  recordingSeal = null;
+  saveSamples();
+  renderCounts();
+}
+
+function replayAnimation(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
+function setStatus(text) {
+  $("status").textContent = text;
+}
+
+// ---------- main loop ----------
+
+let lastVideoTime = -1;
+
+function loop() {
+  requestAnimationFrame(loop);
+  if (video.readyState < 2) return;
+  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+  }
+  const now = performance.now();
+
+  if (video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    const result = landmarker.detectForVideo(video, now);
+    hands = result.landmarks.map((hand) => hand.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })));
+    const features = featuresFrom(hands);
+    maybeRecord(features, now);
+    prediction = classify(features);
+    const seal = prediction && prediction.confidence >= MIN_CONFIDENCE ? prediction.seal : "none";
+    updateStableSeal(seal);
+    renderCurrent();
+  }
+
+  checkSequenceTimeout(now);
+  updateChidori(now);
+  drawVideo();
+  drawSkeleton();
+  drawChidori(now);
+}
+
+async function createLandmarker() {
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  const options = (delegate) => ({
+    baseOptions: { modelAssetPath: MODEL_URL, delegate },
+    runningMode: "VIDEO",
+    numHands: 2,
+  });
+  try {
+    return await HandLandmarker.createFromOptions(fileset, options("GPU"));
+  } catch {
+    return await HandLandmarker.createFromOptions(fileset, options("CPU"));
+  }
+}
+
+async function start() {
+  const btn = $("startBtn");
+  btn.disabled = true;
+  sound.ensure();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "再試一次";
+    setStatus(`無法開啟鏡頭：${err.message}。請允許瀏覽器使用鏡頭。`);
+    return;
+  }
+  $("start").classList.add("hidden");
+  setStatus(samples.length ? "已載入之前錄的樣本。" : "還沒有樣本，先在上面錄每個手印吧。");
+  loop();
+}
+
+// ---------- setup ----------
+
+renderTrainButtons();
+renderSequence();
+
+$("startBtn").addEventListener("click", start);
+$("testBtn").addEventListener("click", activateChidori);
+$("clearBtn").addEventListener("click", () => {
+  if (!confirm("確定要清除所有錄好的手印樣本嗎？")) return;
+  samples = [];
+  saveSamples();
+  renderCounts();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  const seal = SEALS.find((s) => s.key === e.key);
+  if (seal) startRecording(seal.id);
+  else if (e.key.toLowerCase() === "c") activateChidori();
+});
+window.addEventListener("keyup", (e) => {
+  const seal = SEALS.find((s) => s.key === e.key);
+  if (seal && seal.id === recordingSeal) stopRecording();
+});
+
+createLandmarker()
+  .then((lm) => {
+    landmarker = lm;
+    $("startBtn").disabled = false;
+    $("startBtn").textContent = "開啟鏡頭";
+  })
+  .catch((err) => {
+    $("startBtn").textContent = "模型載入失敗";
+    setStatus(`手部模型載入失敗：${err.message}。請檢查網路後重新整理。`);
+  });

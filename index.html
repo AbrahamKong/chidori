@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>千鳥 Chidori</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div id="flash"></div>
+
+    <div id="sequence">
+      <span class="seal" data-seal="ox">丑<small>Ox</small></span>
+      <span class="arrow">›</span>
+      <span class="seal" data-seal="hare">卯<small>Hare</small></span>
+      <span class="arrow">›</span>
+      <span class="seal" data-seal="monkey">申<small>Monkey</small></span>
+    </div>
+    <div id="current">—</div>
+    <div id="banner">千鳥！</div>
+
+    <div id="start">
+      <h1>千鳥</h1>
+      <p>依序結印 <b>丑 → 卯 → 申</b>，發動千鳥。</p>
+      <button id="startBtn" disabled>載入模型中…</button>
+      <p class="note">鏡頭影像只在你的瀏覽器裡處理，不會上傳。</p>
+    </div>
+  </main>
+
+  <aside id="panel">
+    <h2>訓練手印</h2>
+    <p class="hint">
+      比好手印後，<b>按住</b>按鈕（或按住鍵盤上的數字鍵）錄 2～3 秒，
+      每個手印錄約 30 個以上。也要錄一些「沒結印」的樣本，例如手放下、隨便揮手。
+    </p>
+    <div id="trainButtons"></div>
+    <div class="row">
+      <button id="testBtn">試放千鳥 <kbd>C</kbd></button>
+      <button id="clearBtn" class="danger">清除樣本</button>
+    </div>
+    <label class="check"><input type="checkbox" id="showSkeleton" checked> 顯示手部骨架</label>
+    <label class="check"><input type="checkbox" id="soundOn" checked> 音效</label>
+    <p id="status"></p>
+  </aside>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
