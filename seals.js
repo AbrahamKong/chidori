@@ -56,6 +56,15 @@ function handBack(x, y, w, h, r = 14) {
       .map(([fx, fy]) => `<circle cx="${px + pw * fx}" cy="${py + ph * fy}" r="1.6" fill="${LINE}"/>`).join("")}`;
 }
 
+// Palm side of a gloved hand: no plate, just a padded palm and creases.
+function handPalm(x, y, w, h, r = 14) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${GLOVE}" ${stroke}/>
+    <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="${r - 5}" fill="#3d404b"/>
+    <path d="M ${x + 12} ${y + h * 0.38} Q ${x + w * 0.5} ${y + h * 0.3} ${x + w - 12} ${y + h * 0.42}
+             M ${x + 14} ${y + h * 0.6} Q ${x + w * 0.45} ${y + h * 0.66} ${x + w * 0.62} ${y + h - 10}"
+      fill="none" stroke="#6b707e" stroke-width="1.6" stroke-linecap="round"/>`;
+}
+
 // Forearm in a colored sleeve, given as a polygon so it can come in at an angle.
 function forearm(points, hand) {
   return `<polygon points="${points}" fill="${HANDS[hand].sleeve}" stroke="${HANDS[hand].sleeveLine}" stroke-width="2" stroke-linejoin="round"/>`;
@@ -80,37 +89,50 @@ function svg(id, layers) {
   </svg>`;
 }
 
-// 丑 Ox: the hands interlock at 90 degrees. The right hand lies flat with all
-// five fingers straight. The left hand stands up from below: its index and
-// little fingers rise straight up behind the right hand, while its middle and
-// ring fingers hook over the top and fold down in front of the right fingers.
+// Visible finger lengths from the knuckle, in real-hand proportions, shared by
+// every hand so all of them are the same size.
+const MIDDLE = 112;
+const LEN = {
+  index: Math.round(MIDDLE * 0.9),
+  middle: MIDDLE,
+  ring: Math.round(MIDDLE * 0.9),
+  pinky: Math.round(MIDDLE * 0.72),
+  thumb: Math.round(MIDDLE * 0.58),
+};
+
+// 丑 Ox: the hands interlock at 90 degrees with palms facing each other. The
+// right hand is in front, flat, all five fingers straight, palm facing back,
+// so we see its back. The left hand stands up behind it with its palm facing
+// forward, so we see its palm: index and little fingers rise straight up
+// behind the right hand, while the middle and ring fingers hook over the top
+// and fold down in front of the right fingers.
 const ox = svg("ox", [
   layer("ox", [
-    finger(172, 170, 150, 0, { glove: 0.14 }),
-    finger(190, 170, 92, 0, { glove: 0.2 }),
-    finger(206, 170, 90, 0, { glove: 0.2 }),
-    finger(222, 172, 118, 0, { w: 14, glove: 0.16 }),
-    forearm("166,222 232,222 240,246 158,246", "b"),
-    handBack(160, 160, 78, 66),
-    thumb(166, 204, 44, 296),
+    finger(236, 150, LEN.index, 0, { glove: 0.14, nail: false }),
+    finger(220, 150, LEN.middle - 50, 0, { glove: 0.2, nail: false }),
+    finger(204, 150, LEN.ring - 44, 0, { glove: 0.2, nail: false }),
+    finger(186, 152, LEN.pinky, 0, { w: 14, glove: 0.16, nail: false }),
+    forearm("180,204 246,204 254,246 172,246", "b"),
+    handPalm(174, 142, 78, 66),
+    thumb(246, 190, LEN.thumb, 50, { nail: false }),
   ].join("")),
   layer("ox", [
     forearm("-10,96 70,92 70,146 -10,150", "a"),
-    finger(140, 103, 104, 90),
-    finger(140, 117, 112, 90),
-    finger(140, 131, 104, 90),
-    finger(140, 144, 86, 90, { w: 14 }),
-    thumb(130, 96, 50, 52),
+    finger(140, 103, LEN.index, 90),
+    finger(140, 117, LEN.middle, 90),
+    finger(140, 131, LEN.ring, 90),
+    finger(140, 144, LEN.pinky, 90, { w: 14 }),
+    thumb(130, 96, LEN.thumb, 45),
     handBack(62, 86, 84, 68),
   ].join("")),
   layer("ox", [
-    finger(190, 88, 36, 180, { glove: 0, w: 15 }),
-    finger(206, 88, 34, 180, { glove: 0, w: 15 }),
-    knuckle(190, 88),
-    knuckle(206, 88),
+    finger(220, 92, 44, 180, { glove: 0, w: 15 }),
+    finger(204, 92, 38, 180, { glove: 0, w: 15 }),
+    knuckle(220, 92),
+    knuckle(204, 92),
   ].join("")),
   label(30, 80, "右手", "a"),
-  label(268, 226, "左手", "b"),
+  label(78, 232, "左手（掌心朝前）", "b"),
 ]);
 
 // 卯 Hare: both hands make a finger gun. The upper hand points right with its
@@ -118,15 +140,15 @@ const ox = svg("ox", [
 const hare = svg("hare", [
   layer("hare", [
     forearm("-10,74 84,70 84,124 -10,128", "a"),
-    finger(152, 98, 112, 90),
-    thumb(144, 72, 58, 14),
+    finger(152, 98, LEN.index, 90),
+    thumb(144, 72, LEN.thumb, 14),
     finger(152, 112, 16, 90, { curled: true, glove: 0.6 }),
     finger(150, 124, 14, 90, { curled: true, glove: 0.6, w: 14 }),
     handBack(78, 64, 80, 70),
   ].join("")),
   layer("hare", [
     forearm("214,146 310,140 310,198 214,202", "b"),
-    finger(146, 166, 118, 270),
+    finger(146, 166, LEN.index, 270),
     finger(146, 180, 16, 270, { curled: true, glove: 0.6 }),
     finger(148, 192, 14, 270, { curled: true, glove: 0.6, w: 14 }),
     handBack(142, 136, 80, 72),
@@ -138,16 +160,17 @@ const hare = svg("hare", [
 const monkey = svg("monkey", [
   layer("monkey", [
     forearm("-10,104 70,100 70,148 -10,152", "a"),
-    finger(136, 104, 122, 90, { w: 13, nail: false, glove: 0.15 }),
-    finger(136, 113, 128, 90, { w: 13, nail: false, glove: 0.15 }),
-    finger(136, 122, 120, 90, { w: 13, nail: false, glove: 0.15 }),
+    finger(136, 104, LEN.index, 90, { w: 13, nail: false, glove: 0.15 }),
+    finger(136, 113, LEN.middle, 90, { w: 13, nail: false, glove: 0.15 }),
+    finger(136, 122, LEN.ring, 90, { w: 13, nail: false, glove: 0.15 }),
     handBack(60, 94, 82, 60),
   ].join("")),
   layer("monkey", [
     forearm("232,116 310,112 310,164 232,168", "b"),
-    finger(160, 126, 78, 270),
-    finger(160, 141, 84, 270),
-    finger(160, 156, 72, 270, { w: 14 }),
+    finger(160, 122, LEN.index, 270, { w: 14 }),
+    finger(160, 135, LEN.middle, 270, { w: 14 }),
+    finger(160, 148, LEN.ring, 270, { w: 14 }),
+    finger(160, 160, LEN.pinky, 270, { w: 12 }),
     handBack(152, 112, 84, 62),
   ].join("")),
 ]);
