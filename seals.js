@@ -37,6 +37,11 @@ function finger(x, y, len, angle, { w = 16, nail = true, glove = 0.28, curled = 
   return `<g transform="translate(${x} ${y}) rotate(${angle})">${parts.join("")}</g>`;
 }
 
+// The rounded bend where a finger folds over.
+function knuckle(x, y, r = 8) {
+  return `<path d="M ${x - r} ${y + 3} A ${r} ${r} 0 0 1 ${x + r} ${y + 3} Z" fill="${SKIN_SHADE}" ${stroke}/>`;
+}
+
 const thumb = (x, y, len, angle, opts = {}) => finger(x, y, len, angle, { w: 19, glove: 0.35, ...opts });
 
 // Back of a gloved hand with a riveted metal plate.
@@ -56,6 +61,11 @@ function forearm(points, hand) {
   return `<polygon points="${points}" fill="${HANDS[hand].sleeve}" stroke="${HANDS[hand].sleeveLine}" stroke-width="2" stroke-linejoin="round"/>`;
 }
 
+function label(x, y, text, hand) {
+  return `<text x="${x}" y="${y}" font-size="15" font-weight="700" text-anchor="middle"
+    fill="${HANDS[hand].sleeveLine}">${text}</text>`;
+}
+
 // Everything in a layer gets a soft drop shadow so overlapping hands separate.
 function layer(id, body) {
   return `<g filter="url(#${id}-shadow)">${body}</g>`;
@@ -70,30 +80,37 @@ function svg(id, layers) {
   </svg>`;
 }
 
-// 丑 Ox: hand A lies flat with its fingers pointing across. Hand B comes up
-// from below and its index finger weaves up between A's fingers: in front of
-// A's ring and little fingers, behind A's index and middle fingers. A's thumb
-// is tucked out of sight behind the hand, as in the manga chart.
+// 丑 Ox: the hands interlock at 90 degrees. The right hand lies flat with all
+// five fingers straight. The left hand stands up from below: its index and
+// little fingers rise straight up behind the right hand, while its middle and
+// ring fingers hook over the top and fold down in front of the right fingers.
 const ox = svg("ox", [
   layer("ox", [
+    finger(172, 170, 150, 0, { glove: 0.14 }),
+    finger(190, 170, 92, 0, { glove: 0.2 }),
+    finger(206, 170, 90, 0, { glove: 0.2 }),
+    finger(222, 172, 118, 0, { w: 14, glove: 0.16 }),
+    forearm("166,222 232,222 240,246 158,246", "b"),
+    handBack(160, 160, 78, 66),
+    thumb(166, 204, 44, 296),
+  ].join("")),
+  layer("ox", [
     forearm("-10,96 70,92 70,146 -10,150", "a"),
-    finger(140, 131, 96, 90),
-    finger(140, 145, 76, 90, { w: 14 }),
-  ].join("")),
-  layer("ox", [
-    forearm("226,170 310,182 310,236 214,228", "b"),
-    finger(186, 178, 168, 0, { glove: 0.16 }),
-    finger(205, 172, 22, 0, { curled: true, glove: 0.5 }),
-    finger(221, 174, 20, 0, { curled: true, glove: 0.5 }),
-    finger(236, 178, 16, 0, { w: 14, curled: true, glove: 0.5 }),
-    handBack(168, 166, 78, 66),
-    thumb(172, 206, 46, 248),
-  ].join("")),
-  layer("ox", [
     finger(140, 103, 104, 90),
-    finger(140, 117, 110, 90),
+    finger(140, 117, 112, 90),
+    finger(140, 131, 104, 90),
+    finger(140, 144, 86, 90, { w: 14 }),
+    thumb(130, 96, 50, 52),
     handBack(62, 86, 84, 68),
   ].join("")),
+  layer("ox", [
+    finger(190, 88, 36, 180, { glove: 0, w: 15 }),
+    finger(206, 88, 34, 180, { glove: 0, w: 15 }),
+    knuckle(190, 88),
+    knuckle(206, 88),
+  ].join("")),
+  label(30, 80, "右手", "a"),
+  label(268, 226, "左手", "b"),
 ]);
 
 // 卯 Hare: both hands make a finger gun. The upper hand points right with its
