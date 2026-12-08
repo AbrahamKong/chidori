@@ -1,58 +1,77 @@
-// 火遁・豪火球之術 (Great Fireball): a stream of fire pours out of the signer's
-// mouth and swells into a huge fireball. The mouth comes from MediaPipe face
-// detection; without it the fire starts a little above the middle of the frame.
+// 火遁・豪火球之術 (Great Fireball): fire is blown out of the signer's mouth
+// toward the camera and rolls up into a huge fireball.
+//
+// Each flame particle has a depth: 0 at the mouth, 1 at the camera. Projected
+// with perspective, particles grow and spread as they come closer, so the fire
+// looks like it is blown out at the viewer. Flames cool from white-yellow to
+// orange and red as they age, turn into smoke, and are bloomed like a bright
+// light. The mouth comes from MediaPipe face detection; without it the fire
+// starts a little above the middle of the frame.
 
-const DURATION_MS = 6000;
-const MAX_FLAMES = 450;
+const DURATION_MS = 6500;
+const JET_UNTIL_MS = 4300;
+const BALL_FROM_MS = 900;
+const MAX_FLAMES = 1400;
+const MAX_SMOKE = 220;
 const MOUTH_KEYPOINT = 3;
+// Flames die before they reach the camera so they never cover the whole view.
+const MAX_DEPTH = 0.72;
 
+const supportsFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
-const easeOut = (t) => 1 - (1 - t) ** 3;
+const easeInOut = (t) => t * t * (3 - 2 * t);
 
-// Soft round sprites in each flame color, drawn once and stamped many times,
-// which is much cheaper than a gradient per particle.
-function sprite(inner, outer) {
+// Irregular, wispy blobs (a few offset soft circles) so the fire has texture
+// instead of looking like round dots. Several variants per color.
+function flameSprite(inner, outer, seed) {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d");
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, inner);
-  grad.addColorStop(0.45, outer);
-  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
+  let r = seed;
+  const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 6; i++) {
+    const x = 32 + (rand() - 0.5) * 22, y = 32 + (rand() - 0.5) * 22, rad = 12 + rand() * 18;
+    const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+    grad.addColorStop(0, inner);
+    grad.addColorStop(0.5, outer);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+  }
   return c;
 }
 
+const variants = (inner, outer) => [1, 2, 3, 4].map((seed) => flameSprite(inner, outer, seed * 7919));
 const SPRITES = {
-  white: sprite("rgba(255, 255, 235, 1)", "rgba(255, 230, 150, 0.6)"),
-  yellow: sprite("rgba(255, 230, 120, 1)", "rgba(255, 170, 40, 0.55)"),
-  orange: sprite("rgba(255, 150, 40, 1)", "rgba(240, 80, 10, 0.5)"),
-  red: sprite("rgba(220, 60, 10, 0.9)", "rgba(140, 20, 0, 0.4)"),
-  smoke: sprite("rgba(60, 50, 45, 0.55)", "rgba(40, 35, 30, 0.25)"),
+  white: variants("rgba(255, 250, 225, 0.9)", "rgba(255, 220, 140, 0.35)"),
+  yellow: variants("rgba(255, 215, 100, 0.85)", "rgba(255, 150, 30, 0.3)"),
+  orange: variants("rgba(255, 130, 30, 0.8)", "rgba(220, 60, 5, 0.28)"),
+  red: variants("rgba(200, 45, 5, 0.7)", "rgba(110, 15, 0, 0.22)"),
+  smoke: variants("rgba(45, 38, 34, 0.5)", "rgba(30, 26, 24, 0.2)"),
 };
 
-function flameSprite(life) {
-  if (life > 0.8) return SPRITES.white;
-  if (life > 0.6) return SPRITES.yellow;
-  if (life > 0.35) return SPRITES.orange;
-  return SPRITES.red;
+function spriteFor(heat, variant) {
+  const list = heat > 0.78 ? SPRITES.white : heat > 0.55 ? SPRITES.yellow : heat > 0.3 ? SPRITES.orange : SPRITES.red;
+  return list[variant];
 }
 
 export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
+  const layer = document.createElement("canvas");
+  const lctx = layer.getContext("2d");
   const state = {
     active: false,
     startedAt: 0,
     until: 0,
+    lastAt: 0,
     mouth: null,
-    faceSize: 0,
+    face: 0,
     flames: [],
     smoke: [],
   };
 
   function activate() {
     const now = performance.now();
-    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, flames: [], smoke: [] });
+    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, lastAt: now, flames: [], smoke: [] });
   }
 
   function updateMouth(now) {
@@ -67,31 +86,91 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     if (state.mouth) {
       state.mouth.x += (x - state.mouth.x) * 0.4;
       state.mouth.y += (y - state.mouth.y) * 0.4;
-      state.faceSize += (size - state.faceSize) * 0.2;
+      state.face += (size - state.face) * 0.2;
     } else {
       state.mouth = { x, y };
-      state.faceSize = size;
+      state.face = size;
     }
   }
 
-  function spawn(list, x, y, vx, vy, size, decay) {
-    if (list.length < MAX_FLAMES) list.push({ x, y, vx, vy, size, life: 1, decay });
+  // Lateral positions are in face widths around the line from the mouth to
+  // the camera. As fire nears the camera it also drifts toward the middle of
+  // the frame, where the fireball fills the view.
+  function project(p, mouth, face, W, H) {
+    const persp = 1 / (1.06 - p.z);
+    const pull = p.z * p.z * 0.6;
+    const ox = mouth.x + (W / 2 - mouth.x) * pull;
+    const oy = mouth.y + (H * 0.55 - mouth.y) * pull;
+    return { x: ox + p.lx * face * persp, y: oy + p.ly * face * persp, r: p.size * face * persp };
   }
 
-  function drawParticles(list, pickSprite, opacity) {
-    for (const p of list) {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy -= p.size * 0.004; // heat rises
-      p.size *= 1.006;
-      p.life -= p.decay;
-      if (p.life <= 0) continue;
-      ctx.globalAlpha = Math.min(1, p.life * 1.4) * opacity;
-      const d = p.size * 2;
-      ctx.drawImage(pickSprite(p.life), p.x - p.size, p.y - p.size, d, d);
+  function emit(lx, ly, z, vz, spread, size, life) {
+    if (state.flames.length >= MAX_FLAMES) return;
+    state.flames.push({
+      lx, ly, z, vz,
+      vx: (Math.random() - 0.5) * spread,
+      vy: (Math.random() - 0.5) * spread,
+      size, life, age: 0,
+      seed: Math.random() * 1000,
+      variant: Math.floor(Math.random() * 4),
+    });
+  }
+
+  function spawn(t, dt) {
+    if (t < JET_UNTIL_MS) {
+      // The breath: a tight, fast jet leaving the mouth.
+      const n = Math.round(900 * dt);
+      for (let i = 0; i < n; i++) {
+        emit((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.12, 0, 0.45 + Math.random() * 0.25,
+          0.35, 0.07 + Math.random() * 0.07, 0.8 + Math.random() * 0.6);
+      }
     }
-    ctx.globalAlpha = 1;
-    return list.filter((p) => p.life > 0);
+    if (t > BALL_FROM_MS && t < JET_UNTIL_MS + 300) {
+      // The fireball: a churning mass that rolls toward the camera.
+      const k = easeInOut(clamp01((t - BALL_FROM_MS) / (JET_UNTIL_MS - BALL_FROM_MS)));
+      const zBall = 0.2 + 0.4 * k;
+      const radius = 0.45 + 0.5 * k;
+      const n = Math.round(700 * dt);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = radius * Math.sqrt(Math.random());
+        emit(Math.cos(a) * r, Math.sin(a) * r * 0.85, zBall + (Math.random() - 0.5) * 0.08, 0.06,
+          0.25, 0.16 + Math.random() * 0.16, 0.45 + Math.random() * 0.4);
+      }
+    }
+  }
+
+  function step(dt, t) {
+    const alive = [];
+    for (const p of state.flames) {
+      p.age += dt;
+      if (p.age >= p.life || p.z >= MAX_DEPTH) {
+        // Cooling flames leave smoke behind.
+        if (p.age >= p.life && Math.random() < 0.08 && state.smoke.length < MAX_SMOKE) {
+          state.smoke.push({ ...p, age: 0, life: 1.6 + Math.random(), size: p.size * 1.6 });
+        }
+        continue;
+      }
+      // Turbulence: a cheap swirl field from sines of position and time.
+      const swirl = Math.sin(p.seed + t * 0.004 + p.ly * 6) * 0.9;
+      const lift = Math.cos(p.seed * 1.3 + t * 0.005 + p.lx * 6) * 0.6;
+      p.vx += swirl * dt;
+      p.vy += (lift - 0.9) * dt; // hot air rises
+      p.lx += p.vx * dt;
+      p.ly += p.vy * dt;
+      p.z += p.vz * dt;
+      p.size *= 1 + 0.5 * dt;
+      alive.push(p);
+    }
+    state.flames = alive;
+
+    state.smoke = state.smoke.filter((p) => {
+      p.age += dt;
+      p.ly -= 0.25 * dt;
+      p.lx += Math.sin(p.seed + t * 0.002) * 0.1 * dt;
+      p.size *= 1 + 0.35 * dt;
+      return p.age < p.life;
+    });
   }
 
   function draw(now) {
@@ -106,73 +185,64 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     updateMouth(now);
     const W = canvas.width, H = canvas.height;
     const t = now - state.startedAt;
+    const dt = Math.min(0.05, (now - state.lastAt) / 1000);
+    state.lastAt = now;
     const mouth = state.mouth || { x: W / 2, y: H * 0.42 };
-    const face = state.faceSize || H * 0.25;
+    const face = state.face || H * 0.25;
+    const fade = clamp01((DURATION_MS - t) / 1500);
 
-    // The ball swells out of the mouth, drifts toward the middle of the frame
-    // while it grows, holds, then burns out.
-    const grow = easeOut(clamp01((t - 250) / 1800));
-    const burning = t < DURATION_MS - 1200;
-    const fade = clamp01((DURATION_MS - t) / 1200);
-    const cx = mouth.x + (W / 2 - mouth.x) * grow * 0.4;
-    const cy = mouth.y + (H * 0.58 - mouth.y) * grow * 0.5;
-    const R = face * 0.3 + grow * H * 0.22;
+    spawn(t, dt);
+    step(dt, t);
 
+    // Warm light on the whole scene.
+    const heat = clamp01(t / 600) * fade;
     ctx.save();
-    ctx.fillStyle = `rgba(255, 80, 0, ${0.22 * grow * fade})`;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = `rgba(255, 110, 20, ${0.16 * heat})`;
     ctx.fillRect(0, 0, W, H);
+    ctx.restore();
 
-    if (burning) {
-      // Stream from the mouth toward the ball.
-      for (let i = 0; i < 8; i++) {
-        const dx = cx - mouth.x, dy = cy - mouth.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const speed = face * (0.04 + Math.random() * 0.05);
-        spawn(state.flames, mouth.x, mouth.y,
-          (dx / len) * speed + (Math.random() - 0.5) * face * 0.05,
-          (dy / len) * speed + (Math.random() - 0.5) * face * 0.05,
-          face * (0.12 + Math.random() * 0.15), 0.035);
-      }
-      // Churning surface of the ball.
-      if (grow > 0.05) {
-        for (let i = 0; i < 6; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const r = R * Math.sqrt(Math.random()) * 0.7;
-          spawn(state.flames, cx + Math.cos(a) * r, cy + Math.sin(a) * r,
-            Math.cos(a) * R * 0.002, Math.sin(a) * R * 0.002,
-            R * (0.12 + Math.random() * 0.12), 0.05);
-        }
-      }
-    } else if (Math.random() < 0.6) {
-      spawn(state.smoke, cx + (Math.random() - 0.5) * R, cy + (Math.random() - 0.5) * R,
-        (Math.random() - 0.5) * R * 0.01, -R * 0.006, R * (0.25 + Math.random() * 0.2), 0.012);
+    // Smoke blends normally, behind the fire.
+    ctx.save();
+    for (const p of state.smoke) {
+      const q = project(p, mouth, face, W, H);
+      ctx.globalAlpha = Math.sin(Math.PI * (p.age / p.life)) * 0.8;
+      ctx.drawImage(SPRITES.smoke[p.variant], q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+    }
+    ctx.restore();
+
+    // Flames go on their own half-resolution layer, far ones first.
+    const lw = Math.ceil(W / 2), lh = Math.ceil(H / 2);
+    if (layer.width !== lw || layer.height !== lh) {
+      layer.width = lw;
+      layer.height = lh;
+    }
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, lw, lh);
+    lctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    // Normal blending, far flames first, so nearer flames cover farther ones
+    // like real fire instead of adding up to white. Flames thin out as they
+    // approach the camera.
+    lctx.globalCompositeOperation = "source-over";
+    state.flames.sort((a, b) => a.z - b.z);
+    for (const p of state.flames) {
+      const q = project(p, mouth, face, W, H);
+      const life = p.age / p.life;
+      const near = 1 - clamp01((p.z - MAX_DEPTH * 0.6) / (MAX_DEPTH * 0.4));
+      lctx.globalAlpha = Math.min(1, (1 - life) * 1.8) * Math.min(1, p.age * 12) * (0.35 + 0.65 * near);
+      lctx.drawImage(spriteFor(1 - life, p.variant), q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
     }
 
-    state.smoke = drawParticles(state.smoke, () => SPRITES.smoke, 1);
-
-    // The ball body and flames blend normally so their reds and oranges stay
-    // visible; only a small hot core is added on top as light.
-    if (grow > 0) {
-      const body = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-      body.addColorStop(0, `rgba(255, 210, 90, ${0.9 * fade})`);
-      body.addColorStop(0.7, `rgba(245, 110, 20, ${0.85 * fade})`);
-      body.addColorStop(0.9, `rgba(200, 50, 0, ${0.6 * fade})`);
-      body.addColorStop(1, "rgba(160, 30, 0, 0)");
-      ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    state.flames = drawParticles(state.flames, flameSprite, 0.75);
-    if (grow > 0) {
+    // Composite: the flames as they are, then a soft blurred copy added as glow.
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.drawImage(layer, 0, 0, W, H);
+    if (supportsFilter) {
       ctx.globalCompositeOperation = "lighter";
-      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.45);
-      core.addColorStop(0, `rgba(255, 245, 200, ${0.5 * fade})`);
-      core.addColorStop(1, "rgba(255, 160, 40, 0)");
-      ctx.fillStyle = core;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.45, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.filter = `blur(${Math.round(H / 24)}px)`;
+      ctx.globalAlpha = 0.35 * fade;
+      ctx.drawImage(layer, 0, 0, W, H);
+      ctx.filter = "none";
     }
     ctx.restore();
   }

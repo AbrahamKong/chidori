@@ -2,6 +2,7 @@ import { FaceDetector, FilesetResolver, HandLandmarker, ImageSegmenter } from "h
 import { SEAL_ART } from "./seals.js";
 import { createShadowClone } from "./clone.js";
 import { createFireball } from "./fire.js";
+import { createChidori } from "./chidori.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -55,7 +56,6 @@ const K = 7;
 const MIN_CONFIDENCE = 0.6;
 const STABLE_FRAMES = 6;
 const SEQUENCE_TIMEOUT_MS = 4000;
-const CHIDORI_DURATION_MS = 10000;
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
@@ -266,180 +266,26 @@ const fireball = createFireball({
 
 // ---------- chidori ----------
 
-const chidori = {
-  active: false,
-  startedAt: 0,
-  until: 0,
-  hasAnchor: false,
-  x: 0,
-  y: 0,
-  size: 60,
-  trail: [],
-  sparks: [],
-};
-
-function activateChidori() {
-  const now = performance.now();
-  Object.assign(chidori, { active: true, startedAt: now, until: now + CHIDORI_DURATION_MS, trail: [], sparks: [] });
-  replayAnimation($("flash"), "go");
-  canvas.classList.add("shake");
-  sound.start();
-}
-
-function endChidori() {
-  chidori.active = false;
-  canvas.classList.remove("shake");
-  sound.stop();
-  renderSequence();
-}
-
 function toPx(p) {
   return { x: p.x * canvas.width, y: p.y * canvas.height };
 }
 
-// The user's right hand shows up on the right side of the mirrored view.
-function pickChidoriHand() {
-  if (!hands.length) return null;
-  return hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
-}
+const chidori = createChidori({
+  canvas,
+  ctx,
+  getHands: () => hands,
+  onEnd: () => {
+    canvas.classList.remove("shake");
+    sound.stop();
+    renderSequence();
+  },
+});
 
-function updateChidori(now) {
-  if (!chidori.active) return;
-  if (now > chidori.until) {
-    endChidori();
-    return;
-  }
-  const hand = pickChidoriHand();
-  if (hand) {
-    const palm = [0, 5, 9, 13, 17].map((i) => toPx(hand[i]));
-    const x = palm.reduce((s, p) => s + p.x, 0) / palm.length;
-    const y = palm.reduce((s, p) => s + p.y, 0) / palm.length;
-    // Palm size: the larger of wrist-to-middle-knuckle and across the knuckles,
-    // so it holds up when the hand turns sideways.
-    const size = Math.max(
-      Math.hypot(palm[0].x - palm[2].x, palm[0].y - palm[2].y),
-      Math.hypot(palm[1].x - palm[4].x, palm[1].y - palm[4].y),
-    );
-    if (chidori.hasAnchor) {
-      chidori.x += (x - chidori.x) * 0.5;
-      chidori.y += (y - chidori.y) * 0.5;
-      chidori.size += (size - chidori.size) * 0.3;
-    } else {
-      Object.assign(chidori, { x, y, size, hasAnchor: true });
-    }
-  }
-  chidori.trail.push({ x: chidori.x, y: chidori.y, t: now });
-  chidori.trail = chidori.trail.filter((p) => now - p.t < 250);
-}
-
-// Midpoint displacement: repeatedly split each segment and nudge the midpoint
-// sideways, halving the nudge each pass, to get a jagged bolt.
-function lightningPoints(a, b, roughness) {
-  let pts = [a, b];
-  let offset = roughness;
-  for (let pass = 0; pass < 5; pass++) {
-    const next = [pts[0]];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p = pts[i], q = pts[i + 1];
-      const dx = q.x - p.x, dy = q.y - p.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const n = (Math.random() * 2 - 1) * offset;
-      next.push({ x: (p.x + q.x) / 2 - (dy / len) * n, y: (p.y + q.y) / 2 + (dx / len) * n }, q);
-    }
-    pts = next;
-    offset /= 2;
-  }
-  return pts;
-}
-
-function strokePath(pts, width, color, blur) {
-  ctx.lineWidth = width;
-  ctx.strokeStyle = color;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = blur;
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.stroke();
-}
-
-function drawLightning(a, b, roughness, alpha, scale, branch = true) {
-  const pts = lightningPoints(a, b, roughness);
-  strokePath(pts, 2.5 * scale, `rgba(70, 150, 255, ${0.3 * alpha})`, 6 * scale);
-  strokePath(pts, 0.7 * scale, `rgba(240, 250, 255, ${alpha})`, 2 * scale);
-  if (branch && Math.random() < 0.5) {
-    const from = pts[Math.floor(pts.length * (0.3 + Math.random() * 0.4))];
-    const dir = Math.atan2(b.y - a.y, b.x - a.x) + (Math.random() - 0.5) * 1.6;
-    const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.45;
-    const to = { x: from.x + Math.cos(dir) * len, y: from.y + Math.sin(dir) * len };
-    drawLightning(from, to, len * 0.3, alpha * 0.7, scale * 0.6, false);
-  }
-}
-
-function drawChidori(now) {
-  if (!chidori.active || !chidori.hasAnchor) return;
-  const fade = Math.max(0, Math.min(1, (chidori.until - now) / 600, (now - chidori.startedAt) / 150));
-  const { x, y } = chidori;
-  const s = Math.max(chidori.size, 20);
-  const scale = s / 60;
-
-  ctx.save();
-  ctx.fillStyle = `rgba(0, 8, 25, ${0.3 * fade})`;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.globalCompositeOperation = "lighter";
-
-  const r = s * (2 + Math.random() * 0.2);
-  const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-  glow.addColorStop(0, `rgba(220, 240, 255, ${0.75 * fade})`);
-  glow.addColorStop(0.35, `rgba(110, 180, 255, ${0.3 * fade})`);
-  glow.addColorStop(1, "rgba(30, 80, 255, 0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Lightning dragged behind the hand when it moves fast.
-  for (let i = 1; i < chidori.trail.length; i++) {
-    const a = chidori.trail[i - 1], b = chidori.trail[i];
-    if (Math.hypot(b.x - a.x, b.y - a.y) > s * 0.3) drawLightning(a, b, s * 0.3, fade * 0.5, scale, false);
-  }
-
-  // Spread the bolts evenly around the circle (with jitter) so they stay dense
-  // on every side instead of clumping.
-  const bolts = 16 + Math.floor(Math.random() * 6);
-  const turn = Math.random() * Math.PI * 2;
-  for (let i = 0; i < bolts; i++) {
-    const angle = turn + (i + Math.random() * 0.8) * (Math.PI * 2 / bolts);
-    const len = s * (0.9 + Math.random() * 1.1);
-    drawLightning({ x, y }, { x: x + Math.cos(angle) * len, y: y + Math.sin(angle) * len }, len * 0.3, fade, scale);
-  }
-
-  for (let i = 0; i < 3; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = s * (0.06 + Math.random() * 0.12);
-    chidori.sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 });
-  }
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = 0.8 * scale;
-  for (const p of chidori.sparks) {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += s * 0.004;
-    p.life -= 0.06;
-    ctx.strokeStyle = `rgba(200, 230, 255, ${Math.max(0, p.life) * fade})`;
-    ctx.beginPath();
-    ctx.moveTo(p.x - p.vx * 2, p.y - p.vy * 2);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  }
-  chidori.sparks = chidori.sparks.filter((p) => p.life > 0);
-
-  ctx.fillStyle = `rgba(255, 255, 255, ${(0.8 + Math.random() * 0.2) * fade})`;
-  ctx.beginPath();
-  // The core is about as wide as the palm.
-  ctx.arc(x, y, s * 0.5 * (0.95 + Math.random() * 0.1), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+function activateChidori() {
+  chidori.activate();
+  replayAnimation($("flash"), "go");
+  canvas.classList.add("shake");
+  sound.start();
 }
 
 // ---------- sound ----------
@@ -810,11 +656,10 @@ function loop() {
 
   updateSession(now);
   checkSequenceTimeout(now);
-  updateChidori(now);
   drawVideo();
   shadowClone.draw(now);
   drawSkeleton();
-  drawChidori(now);
+  chidori.draw(now);
   fireball.draw(now);
 }
 
