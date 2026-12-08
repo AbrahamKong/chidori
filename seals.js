@@ -1,6 +1,6 @@
 // Hand-seal illustrations, redrawn from the poses in the manga's twelve-seal
-// chart and drawn the same way round: from the signer's own point of view,
-// which matches the mirrored camera view. Each hand wears
+// chart and drawn the same way round: as seen from the front, so left and
+// right are swapped compared with the mirrored camera view. Each hand wears
 // a fingerless glove with a metal plate; the sleeves are colored so the two
 // hands can be told apart, and each forearm runs off the edge it comes from.
 // Finger angles: 0 points up, 90 points right, 180 down, 270 left.
