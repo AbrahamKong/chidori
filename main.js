@@ -19,6 +19,11 @@ const SEALS = [
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
 const CHIDORI_SEQUENCE = ["ox", "hare", "monkey"];
 
+// Optional reference pictures numbered in zodiac order (丑 = 2, 卯 = 4, 申 = 9).
+// The folder is gitignored, so they only show up when running locally; the
+// public site falls back to the drawings in seals.js.
+const LOCAL_SEAL_IMAGES = { ox: 2, hare: 4, monkey: 9 };
+
 const STORAGE_KEY = "chidori-samples-v1";
 const PHOTO_KEY = "chidori-photos-v1";
 const PHOTO_AFTER_SAMPLES = 10;
@@ -500,6 +505,11 @@ function renderGuide() {
         ${photo}
       </div>`;
     container.append(card);
+
+    const img = new Image();
+    img.alt = `${seal.name} 手印`;
+    img.onload = () => card.querySelector(".art").replaceChildren(img);
+    img.src = `Hand%20Seals/${LOCAL_SEAL_IMAGES[id]}.png`;
   });
   renderSequence();
 }
