@@ -1,11 +1,13 @@
 // 通靈之術 (Summoning Jutsu): the palm hits the ground, a summoning circle of
-// ink script spreads across the floor, a huge cloud of smoke bursts up, and a
-// giant toad's eyes open in the smoke, blink, and fade away.
+// ink script spreads across the floor, a huge cloud of smoke bursts up, and
+// out pops the summoned animal: a big, fluffy Pomeranian in a ninja headband.
+// It bounces as it lands, tilts its head, wags its tail, blinks, and barks.
 
 const DURATION_MS = 6200;
 const BURST_AT = 450;
-const EYES_FROM = 1100;
-const BLINK_AT = 3100;
+const POP_AT = 800;
+const BLINK_AT = 2500;
+const BARKS = [1700, 2000, 3800];
 const SCRIPT_LINES = 30;
 
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
@@ -28,9 +30,26 @@ function smokeSprite() {
   return c;
 }
 
-export function createSummoning({ canvas, ctx, onBurst, onEnd }) {
+// A fluffy shape: an ellipse ringed with soft tufts, so its edge looks like
+// fur rather than a line.
+function fluff(c, x, y, rx, ry, color, tufts, seed) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  c.fill();
+  for (let i = 0; i < tufts; i++) {
+    const a = (i / tufts) * Math.PI * 2 + seed;
+    const wobble = 0.85 + 0.25 * Math.abs(Math.sin(i * 12.9898 + seed * 7));
+    const r = Math.min(rx, ry) * 0.24 * wobble;
+    c.beginPath();
+    c.arc(x + Math.cos(a) * rx * 0.93, y + Math.sin(a) * ry * 0.93, r, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+export function createSummoning({ canvas, ctx, onBurst, onBark, onEnd }) {
   const smoke = smokeSprite();
-  const state = { active: false, startedAt: 0, until: 0, lastAt: 0, puffs: [], lines: [], burst: false };
+  const state = { active: false, startedAt: 0, until: 0, lastAt: 0, puffs: [], lines: [], burst: false, barked: new Set() };
 
   function activate() {
     const now = performance.now();
@@ -41,6 +60,7 @@ export function createSummoning({ canvas, ctx, onBurst, onEnd }) {
       lastAt: now,
       puffs: [],
       burst: false,
+      barked: new Set(),
       lines: Array.from({ length: SCRIPT_LINES }, (_, i) => ({
         angle: (i / SCRIPT_LINES) * Math.PI * 2 + (Math.random() - 0.5) * 0.08,
         len: 0.55 + Math.random() * 0.45,
@@ -100,59 +120,137 @@ export function createSummoning({ canvas, ctx, onBurst, onEnd }) {
     ctx.restore();
   }
 
-  // The toad looms in the smoke: a dark head and two golden eyes with
-  // horizontal pupils, which blink once.
-  function drawToad(W, H, t) {
-    const show = clamp01((t - EYES_FROM) / 600) * clamp01((DURATION_MS - 700 - t) / 700);
-    if (show <= 0) return;
-    const cx = W / 2, cy = H * 0.38;
+  // The Pomeranian, sitting on the summoning circle facing the camera.
+  function drawPom(W, H, t) {
+    if (t < POP_AT) return;
+    const age = (t - POP_AT) / 1000;
+    const leave = clamp01((DURATION_MS - 600 - t) / 500);
+    if (leave <= 0) return;
+    // Springy landing: overshoot, then settle.
+    const pop = 1 + Math.exp(-age * 7) * Math.sin(age * 18) * 0.25 - Math.exp(-age * 12) * 0.6;
+    const barking = BARKS.some((b) => t > b && t < b + 220);
+    const R = H * 0.26 * Math.max(0.2, pop) * leave;
+    const cx = W / 2, base = H * 0.9;
+    const cy = base - R * 1.25 - (barking ? R * 0.08 : 0);
+    const tilt = Math.sin(age * 2.2) * 0.12;
+    const wag = Math.sin(age * 22) * 0.35;
+
+    const ORANGE = "#f29a3a", DEEP = "#d9772a", CREAM = "#fde3bd";
     ctx.save();
-    // The head: a soft elliptical shadow (a radial gradient squashed into an
-    // ellipse, so it has no hard edge), with heavy brow ridges over the eyes.
+
+    // Tail: a big plume curling up over the back, wagging.
     ctx.save();
-    ctx.translate(cx, cy + H * 0.08);
-    ctx.scale(1, (H * 0.3) / (W * 0.4));
-    const head = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.4);
-    head.addColorStop(0, `rgba(70, 55, 35, ${0.75 * show})`);
-    head.addColorStop(0.6, `rgba(50, 40, 25, ${0.55 * show})`);
-    head.addColorStop(1, "rgba(40, 32, 20, 0)");
-    ctx.fillStyle = head;
-    ctx.beginPath();
-    ctx.arc(0, 0, W * 0.4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.translate(cx + R * 0.7, cy + R * 0.45);
+    ctx.rotate(-0.35 + wag);
+    fluff(ctx, R * 0.25, -R * 0.6, R * 0.45, R * 0.55, DEEP, 14, 1.3);
+    fluff(ctx, R * 0.25, -R * 0.6, R * 0.33, R * 0.4, ORANGE, 10, 2.1);
     ctx.restore();
-    ctx.globalAlpha = 0.8 * show;
-    ctx.fillStyle = "rgba(35, 27, 16, 1)";
+
+    // Body and a cream chest ruff, then little front paws.
+    fluff(ctx, cx, cy + R * 0.55, R * 0.82, R * 0.72, DEEP, 22, 0.4);
+    fluff(ctx, cx, cy + R * 0.5, R * 0.7, R * 0.6, ORANGE, 18, 0.9);
+    fluff(ctx, cx, cy + R * 0.45, R * 0.42, R * 0.42, CREAM, 14, 1.7);
     for (const side of [-1, 1]) {
+      ctx.fillStyle = CREAM;
       ctx.beginPath();
-      ctx.ellipse(cx + side * W * 0.13, cy - H * 0.035, W * 0.1, H * 0.06, side * 0.12, Math.PI, Math.PI * 2);
+      ctx.ellipse(cx + side * R * 0.28, cy + R * 1.18, R * 0.16, R * 0.11, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const blink = 1 - Math.max(0, 1 - Math.abs(t - BLINK_AT) / 140);
-    const ew = W * 0.075, eh = H * 0.07 * Math.max(0.08, blink);
-    ctx.globalAlpha = show;
-    ctx.shadowColor = "rgba(255, 200, 60, 0.8)";
-    ctx.shadowBlur = H * 0.04;
+    // Head, tilted.
+    ctx.translate(cx, cy - R * 0.25);
+    ctx.rotate(tilt);
     for (const side of [-1, 1]) {
-      const ex = cx + side * W * 0.13, ey = cy;
-      const eye = ctx.createRadialGradient(ex - ew * 0.3, ey - eh * 0.3, ew * 0.1, ex, ey, ew);
-      eye.addColorStop(0, "#fff3a8");
-      eye.addColorStop(0.6, "#f0b92a");
-      eye.addColorStop(1, "#a86d0c");
-      ctx.fillStyle = eye;
+      // Small pointed ears with pink insides.
+      ctx.fillStyle = DEEP;
       ctx.beginPath();
-      ctx.ellipse(ex, ey, ew, eh, 0, 0, Math.PI * 2);
+      ctx.moveTo(side * R * 0.5, -R * 0.35);
+      ctx.lineTo(side * R * 0.34, -R * 0.82);
+      ctx.lineTo(side * R * 0.12, -R * 0.48);
       ctx.fill();
-      ctx.lineWidth = Math.max(2, H * 0.006);
-      ctx.strokeStyle = "#2a1c0c";
-      ctx.stroke();
-      ctx.fillStyle = "#120c06";
+      ctx.fillStyle = "#f7b7a8";
       ctx.beginPath();
-      ctx.ellipse(ex, ey, ew * 0.62, eh * 0.18, 0, 0, Math.PI * 2);
+      ctx.moveTo(side * R * 0.42, -R * 0.42);
+      ctx.lineTo(side * R * 0.33, -R * 0.68);
+      ctx.lineTo(side * R * 0.2, -R * 0.48);
       ctx.fill();
     }
+    fluff(ctx, 0, 0, R * 0.7, R * 0.62, ORANGE, 22, 0.2);
+    fluff(ctx, 0, R * 0.18, R * 0.34, R * 0.26, CREAM, 12, 2.4);
+
+    // Ninja headband with a metal plate.
+    ctx.fillStyle = "#1f3a68";
+    ctx.fillRect(-R * 0.6, -R * 0.36, R * 1.2, R * 0.16);
+    ctx.fillStyle = "#c9d1da";
+    ctx.strokeStyle = "#5c6570";
+    ctx.lineWidth = Math.max(1, R * 0.015);
+    ctx.fillRect(-R * 0.22, -R * 0.4, R * 0.44, R * 0.24);
+    ctx.strokeRect(-R * 0.22, -R * 0.4, R * 0.44, R * 0.24);
+    ctx.fillStyle = "#2a2f36";
+    ctx.font = `800 ${R * 0.18}px "Shippori Mincho", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("忍", 0, -R * 0.28);
+
+    // Big shiny eyes that blink once.
+    const blink = Math.max(0.1, Math.min(1, Math.abs(t - BLINK_AT) / 120));
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = "#1a120c";
+      ctx.beginPath();
+      ctx.ellipse(side * R * 0.24, -R * 0.04, R * 0.1, R * 0.12 * blink, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (blink > 0.5) {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(side * R * 0.24 - R * 0.03, -R * 0.08, R * 0.035, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Blush.
+      ctx.fillStyle = "rgba(255, 120, 120, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(side * R * 0.4, R * 0.12, R * 0.09, R * 0.05, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Nose, mouth, and a tongue that shows when it barks.
+    ctx.fillStyle = "#1a120c";
+    ctx.beginPath();
+    ctx.ellipse(0, R * 0.1, R * 0.07, R * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1a120c";
+    ctx.lineWidth = Math.max(1.5, R * 0.025);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(-R * 0.06, R * 0.17, R * 0.06, 0.2, Math.PI - 0.2);
+    ctx.arc(R * 0.06, R * 0.17, R * 0.06, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    ctx.fillStyle = "#f07c8a";
+    ctx.beginPath();
+    ctx.ellipse(0, R * (barking ? 0.32 : 0.27), R * 0.06, R * (barking ? 0.1 : 0.06), 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+
+    // "汪！" in a speech bubble while it barks.
+    if (barking) {
+      const bx = cx + R * 0.95, by = cy - R * 0.9;
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.strokeStyle = "#1a120c";
+      ctx.lineWidth = Math.max(2, R * 0.025);
+      ctx.beginPath();
+      ctx.ellipse(bx, by, R * 0.42, R * 0.26, 0, 0, Math.PI * 2);
+      ctx.moveTo(bx - R * 0.25, by + R * 0.18);
+      ctx.lineTo(bx - R * 0.45, by + R * 0.4);
+      ctx.lineTo(bx - R * 0.08, by + R * 0.24);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#c8372d";
+      ctx.font = `800 ${R * 0.26}px "Shippori Mincho", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("汪！", bx, by);
+      ctx.restore();
+    }
   }
 
   function draw(now) {
@@ -173,7 +271,13 @@ export function createSummoning({ canvas, ctx, onBurst, onEnd }) {
       spawnSmoke(W, H, 70, 0.6);
       onBurst();
     }
-    // Smoke billows up briefly, then thins out to reveal the toad.
+    for (const b of BARKS) {
+      if (t >= b && !state.barked.has(b)) {
+        state.barked.add(b);
+        onBark();
+      }
+    }
+    // Smoke billows up briefly, then thins out to reveal the dog.
     if (state.burst && t < 1600) spawnSmoke(W, H, Math.round(30 * dt), 0.7);
 
     drawCircle(W, H, t);
@@ -192,8 +296,7 @@ export function createSummoning({ canvas, ctx, onBurst, onEnd }) {
     }
     ctx.restore();
     state.puffs = state.puffs.filter((p) => p.life > 0);
-    // The toad looms out of the smoke, its eyes glowing through it.
-    drawToad(W, H, t);
+    drawPom(W, H, t);
   }
 
   return {

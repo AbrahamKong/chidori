@@ -1,19 +1,92 @@
-// 雷遁・麒麟 (Kirin): storm clouds gather over the scene, flicker with
-// lightning inside them, and then a giant bolt crashes down onto the signer,
-// followed by a few smaller strikes. Bolts get the same bloom treatment as
-// Chidori: a blurred blue layer under white-hot cores.
+// 雷遁・麒麟 (Kirin): storm clouds gather over the scene and flicker with
+// lightning inside them. Then a qilin made of lightning bursts out of the
+// clouds and dives onto the signer, landing as a giant bolt, followed by a
+// few smaller strikes. Bolts get the same bloom treatment as Chidori: a
+// blurred blue layer under white-hot cores.
 
 import { boltPath } from "./chidori.js";
 
-const DURATION_MS = 5200;
+const DURATION_MS = 5600;
+// The qilin forms in the clouds, then dives from DIVE_FROM until it lands.
+const FORM_FROM = 900;
+const DIVE_FROM = 1700;
+const LAND_AT = 2300;
 const CLOUDS = 28;
 // When each strike lands (ms after activation) and how big it is.
 const STRIKES = [
-  { at: 1400, width: 1, life: 520 },
-  { at: 2150, width: 0.55, life: 260 },
-  { at: 2700, width: 0.7, life: 320 },
-  { at: 3500, width: 0.5, life: 240 },
+  { at: LAND_AT, width: 1, life: 560 },
+  { at: 3000, width: 0.55, life: 260 },
+  { at: 3500, width: 0.7, life: 320 },
+  { at: 4200, width: 0.5, life: 240 },
 ];
+
+// The qilin's outline, facing left, in units of its length. A spine curve
+// with a width profile gives the body; the head, antlers, mane, legs and tail
+// are added as separate strokes. Every stroke is redrawn as jagged lightning.
+function qilinStrokes() {
+  const strokes = [];
+  const spine = (s) => ({ x: -0.55 + s * 1.1, y: 0.07 * Math.sin(s * Math.PI * 2.2) });
+  const width = (s) => (s < 0.08 ? 0.07 + s : s < 0.45 ? 0.13 : 0.13 * (1 - (s - 0.45) / 0.55) + 0.004);
+  const normal = (s) => {
+    const a = spine(Math.max(0, s - 0.01)), b = spine(Math.min(1, s + 0.01));
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
+  };
+  const side = (s, k) => {
+    const p = spine(s), n = normal(s), w = width(s) * k;
+    return { x: p.x + n.x * w, y: p.y + n.y * w };
+  };
+  const top = [], bottom = [];
+  for (let i = 0; i <= 24; i++) {
+    const s = 0.05 + (i / 24) * 0.95;
+    top.push(side(s, -1));
+    bottom.push(side(s, 1));
+  }
+  strokes.push(top, bottom);
+
+  // Head with an open jaw, an eye ridge, and a pair of branching antlers.
+  const h = spine(0.05);
+  strokes.push([
+    { x: h.x, y: h.y - 0.09 }, { x: h.x - 0.06, y: h.y - 0.1 }, { x: h.x - 0.13, y: h.y - 0.07 },
+    { x: h.x - 0.2, y: h.y - 0.04 }, { x: h.x - 0.21, y: h.y - 0.01 }, { x: h.x - 0.12, y: h.y + 0.0 },
+  ]);
+  strokes.push([
+    { x: h.x - 0.12, y: h.y + 0.03 }, { x: h.x - 0.19, y: h.y + 0.07 }, { x: h.x - 0.1, y: h.y + 0.07 },
+    { x: h.x, y: h.y + 0.09 },
+  ]);
+  strokes.push([{ x: h.x - 0.08, y: h.y - 0.06 }, { x: h.x - 0.05, y: h.y - 0.04 }]);
+  for (const [dx, lean] of [[-0.02, 1], [0.03, 1.2]]) {
+    const base = { x: h.x + dx, y: h.y - 0.09 };
+    const tip = { x: base.x + 0.12 * lean, y: base.y - 0.16 };
+    strokes.push([base, { x: base.x + 0.05 * lean, y: base.y - 0.08 }, tip]);
+    strokes.push([{ x: base.x + 0.05 * lean, y: base.y - 0.08 }, { x: base.x + 0.1 * lean, y: base.y - 0.06 }]);
+    strokes.push([{ x: base.x + 0.09 * lean, y: base.y - 0.13 }, { x: base.x + 0.15 * lean, y: base.y - 0.12 }]);
+  }
+
+  // A crackling mane along the back of the neck.
+  for (let i = 0; i < 6; i++) {
+    const s = 0.08 + i * 0.05;
+    const p = side(s, -1), n = normal(s);
+    strokes.push([p, { x: p.x - n.x * 0.1 + 0.04, y: p.y - n.y * 0.1 - 0.02 }]);
+  }
+
+  // Four legs: thigh, shin and three claws, front pair reaching forward.
+  for (const [s, reach] of [[0.22, -0.08], [0.3, -0.04], [0.68, 0.02], [0.76, 0.06]]) {
+    const hip = side(s, 1);
+    const knee = { x: hip.x + reach, y: hip.y + 0.12 };
+    const foot = { x: knee.x + reach * 0.6 - 0.02, y: knee.y + 0.1 };
+    strokes.push([hip, knee, foot]);
+    for (const c of [-0.03, 0, 0.03]) strokes.push([foot, { x: foot.x + c - 0.02, y: foot.y + 0.04 }]);
+  }
+
+  // A tail ending in a tuft of flame.
+  const tail = spine(1);
+  for (const a of [-0.6, -0.2, 0.2, 0.6]) {
+    strokes.push([tail, { x: tail.x + 0.1 * Math.cos(a), y: tail.y + 0.1 * Math.sin(a) - 0.03 }]);
+  }
+  return strokes;
+}
+const QILIN = qilinStrokes();
 
 const supportsFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
@@ -28,7 +101,7 @@ function strokePts(c, pts) {
 export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
   const glow = document.createElement("canvas");
   const gctx = glow.getContext("2d");
-  const state = { active: false, startedAt: 0, until: 0, clouds: [], bolts: [], struck: new Set(), target: null };
+  const state = { active: false, startedAt: 0, until: 0, clouds: [], bolts: [], struck: new Set(), target: null, qilin: null, qilinAt: 0 };
 
   function activate() {
     const now = performance.now();
@@ -46,7 +119,44 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
       bolts: [],
       struck: new Set(),
       target: null,
+      qilin: null,
+      qilinAt: 0,
     });
+  }
+
+  // Where the qilin is: forming in the clouds, then diving down to the
+  // target with its head leading.
+  function qilinPose(t, W, H) {
+    const target = state.target || getTarget();
+    // It hangs in the sky (bobbing a little) before the dive.
+    const start = { x: Math.min(W * 0.75, target.x + W * 0.22), y: H * 0.24 + Math.sin(t / 160) * H * 0.012 };
+    const k = Math.max(0, Math.min(1, (t - DIVE_FROM) / (LAND_AT - DIVE_FROM)));
+    const ease = k * k;
+    const x = start.x + (target.x - start.x) * ease;
+    const y = start.y + (target.y - start.y) * ease;
+    // The outline faces left (-x), so turn it half a circle past the heading.
+    const angle = Math.atan2(target.y - start.y, target.x - start.x) + Math.PI;
+    return { x, y, size: H * (0.42 + 0.2 * ease), angle, alpha: clamp01((t - FORM_FROM) / 300) };
+  }
+
+  // Re-jag the outline every few frames so the creature crackles.
+  function qilinBolts(pose, now) {
+    if (!state.qilin || now - state.qilinAt > 70) {
+      state.qilinAt = now;
+      state.qilin = QILIN.map((stroke) => {
+        const pts = [stroke[0]];
+        for (let i = 1; i < stroke.length; i++) {
+          const a = stroke[i - 1], b = stroke[i];
+          pts.push(...boltPath(a, b, Math.hypot(b.x - a.x, b.y - a.y) * 0.22, 3).slice(1));
+        }
+        return pts;
+      });
+    }
+    const cos = Math.cos(pose.angle), sin = Math.sin(pose.angle);
+    return state.qilin.map((pts) => pts.map((p) => ({
+      x: pose.x + (p.x * cos - p.y * sin) * pose.size,
+      y: pose.y + (p.x * sin + p.y * cos) * pose.size,
+    })));
   }
 
   // A main channel from above the frame to the target, with forks.
@@ -132,7 +242,15 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
-    if (!state.bolts.length) return;
+    const showQilin = t >= FORM_FROM && t < LAND_AT;
+    const pose = showQilin ? qilinPose(t, W, H) : null;
+    const qilin = pose ? qilinBolts(pose, now) : null;
+    const qilinAlpha = pose ? pose.alpha * (Math.random() < 0.9 ? 1 : 0.5) : 0;
+    if (showQilin) {
+      state.target = getTarget();
+      for (const c of state.clouds) if (Math.random() < 0.05) c.lit = 0.6;
+    }
+    if (!state.bolts.length && !qilin) return;
 
     // Bloom layer at half resolution.
     const gw = Math.ceil(W / 2), gh = Math.ceil(H / 2);
@@ -154,6 +272,11 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
         gctx.lineWidth = seg.w * 70 * scale;
         strokePts(gctx, seg.pts);
       }
+    }
+    if (qilin) {
+      gctx.globalAlpha = qilinAlpha * 0.8;
+      gctx.lineWidth = 12 * scale;
+      for (const pts of qilin) strokePts(gctx, pts);
     }
     gctx.globalAlpha = 1;
 
@@ -182,6 +305,14 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
         ctx.strokeStyle = "rgb(255, 255, 255)";
         ctx.lineWidth = seg.w * 10 * scale;
         strokePts(ctx, seg.pts);
+      }
+    }
+    if (qilin) {
+      for (const [color, width, alpha] of [["rgb(175, 210, 255)", 6, 0.75], ["rgb(255, 255, 255)", 2.4, 1]]) {
+        ctx.globalAlpha = qilinAlpha * alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width * scale;
+        for (const pts of qilin) strokePts(ctx, pts);
       }
     }
     ctx.restore();

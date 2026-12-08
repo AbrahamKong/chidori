@@ -403,6 +403,7 @@ const summoning = createSummoning({
     sound.thump();
     shake(450);
   },
+  onBark: () => sound.bark(),
   onEnd: () => effectEnded("summon"),
 });
 
@@ -719,7 +720,30 @@ const sound = (() => {
     boom.stop(now + 2.5);
   }
 
-  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder };
+  // A small dog's bark: a buzzy tone that jumps up and drops, shaped by a
+  // vowel-like filter.
+  function bark() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.linearRampToValueAtTime(760, now + 0.04);
+    osc.frequency.exponentialRampToValueAtTime(300, now + 0.16);
+    const formant = ac.createBiquadFilter();
+    formant.type = "bandpass";
+    formant.frequency.value = 1100;
+    formant.Q.value = 3;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.7, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(formant).connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark };
 })();
 
 // ---------- rendering ----------
