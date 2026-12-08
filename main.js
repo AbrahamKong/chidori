@@ -117,12 +117,17 @@ function featuresFrom(detected) {
 }
 
 // How straight each finger is: fingertip-to-wrist over knuckle-to-wrist
-// distance, about 1 when curled and 2 when straight. Seals with the same
-// overall outline (寅 Tiger has both hands' index and middle fingers up, 未 Ram
-// only one hand's) differ mostly here. Computed from the normalized vector,
-// so samples recorded before this existed still work.
+// distance, about 1 when curled and 2 when straight. Computed from the
+// normalized vector, so samples recorded before this existed still work.
 const FINGERS = [[4, 2], [8, 5], [12, 9], [16, 13], [20, 17]];
-const EXT_WEIGHT = 3;
+const EXT_WEIGHT = 1.5;
+
+// 寅 Tiger and 未 Ram differ only in the ring and little fingers: interlaced
+// in Tiger, the right hand's stacked on top of the left's in Ram. Their tips
+// and last joints count more in the distance.
+const RING_LITTLE = new Set([15, 16, 19, 20]);
+const RING_LITTLE_WEIGHT = 3;
+const POINT_WEIGHTS = Array.from({ length: 42 * 3 }, (_, i) => (RING_LITTLE.has(Math.floor(i / 3) % 21) ? RING_LITTLE_WEIGHT : 1));
 const extCache = new WeakMap();
 
 function extensionOf(v) {
@@ -186,7 +191,7 @@ function classify(features) {
   const nearest = candidates
     .map((s) => {
       let d = 0;
-      for (let i = 0; i < s.v.length; i++) d += (s.v[i] - features.v[i]) ** 2;
+      for (let i = 0; i < s.v.length; i++) d += POINT_WEIGHTS[i] * (s.v[i] - features.v[i]) ** 2;
       const ext = sampleExtension(s);
       for (let i = 0; i < ext.length; i++) d += EXT_WEIGHT * (ext[i] - features.ext[i]) ** 2;
       return { seal: s.seal, d };

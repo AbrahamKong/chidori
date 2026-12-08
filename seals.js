@@ -250,21 +250,27 @@ const snake = svg("snake", [
   ].join("")),
 ]);
 
-// 未 Ram: one hand holds up its index and middle fingers; the other hand
-// wraps around its fist with the thumb pressed along those fingers.
+// 未 Ram: like 寅 Tiger, both hands' index and middle fingers are pressed
+// together and point up, but the ring and little fingers are not interlaced:
+// the right hand's lie on top of the left hand's. Seen from the front, the
+// right hand comes in from the left.
 const ram = svg("ram", [
   lowArms,
   layer("ram", [
-    finger(156, 168, LEN.index, 0, { w: 14 }),
-    finger(167, 168, LEN.middle, 0, { w: 14 }),
-    handBack(148, 158, 54, 68),
+    finger(140, 170, LEN.middle, 0, { w: 13 }),
+    finger(160, 170, LEN.middle, 0, { w: 13 }),
+    finger(145, 168, LEN.index, 0, { w: 14 }),
+    finger(155, 168, LEN.index, 0, { w: 14 }),
+    handBack(98, 160, 52, 66),
+    handBack(150, 160, 52, 66),
   ].join("")),
   layer("ram", [
-    handBack(96, 162, 54, 64),
-    finger(140, 168, 40, 4, { w: 18, glove: 0.3 }),
-    finger(132, 180, 56, 90, { w: 13, glove: 0.2 }),
-    finger(132, 193, 56, 90, { w: 13, glove: 0.2 }),
-    finger(132, 206, 50, 90, { w: 13, glove: 0.2 }),
+    finger(178, 176, 58, 270, { w: 13, glove: 0.25 }),
+    finger(178, 189, 54, 270, { w: 13, glove: 0.25 }),
+  ].join("")),
+  layer("ram", [
+    finger(122, 172, 58, 90, { w: 13, glove: 0.25 }),
+    finger(122, 185, 54, 90, { w: 13, glove: 0.25 }),
   ].join("")),
 ]);
 
