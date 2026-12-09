@@ -85,7 +85,15 @@ const JUTSUS = [
   { id: "susanoo", name: "須佐能乎", banner: "須佐能乎！", sequence: [] },
   { id: "susanooPerfect", name: "須佐能乎・完全體", banner: "完全體・須佐能乎！", sequence: [] },
   { id: "sharingan", name: "寫輪眼", banner: "寫輪眼！", sequence: [], effect: "dojutsu", params: { variant: "sharingan" } },
-  { id: "mangekyo", name: "萬花筒寫輪眼・月讀", banner: "月讀！", sequence: [], effect: "dojutsu", params: { variant: "mangekyo" } },
+  { id: "mangekyo", name: "萬花筒寫輪眼（鼬）・月讀", banner: "月讀！", sequence: [], effect: "dojutsu", params: { variant: "itachi" } },
+  { id: "msSasuke", name: "萬花筒寫輪眼（佐助）・天照", banner: "天照！", sequence: [], effect: "dojutsu", params: { variant: "sasuke" } },
+  { id: "emsSasuke", name: "永恆萬花筒（佐助）・加具土命", banner: "炎遁·加具土命！", sequence: [], effect: "dojutsu", params: { variant: "sasukeEternal" } },
+  { id: "msMadara", name: "萬花筒寫輪眼（斑）", banner: "萬花筒寫輪眼！", sequence: [], effect: "dojutsu", params: { variant: "madara" } },
+  { id: "emsMadara", name: "永恆萬花筒（斑）・天礙震星", banner: "天礙震星！", sequence: [], effect: "dojutsu", params: { variant: "madaraEternal" } },
+  { id: "msObito", name: "萬花筒寫輪眼（帶土）・神威", banner: "神威！", sequence: [], effect: "dojutsu", params: { variant: "obito" } },
+  { id: "msKakashi", name: "萬花筒寫輪眼（卡卡西）・神威", banner: "神威！", sequence: [], effect: "dojutsu", params: { variant: "kakashi" } },
+  { id: "msShisui", name: "萬花筒寫輪眼（止水）・別天神", banner: "別天神！", sequence: [], effect: "dojutsu", params: { variant: "shisui" } },
+  { id: "msIzuna", name: "萬花筒寫輪眼（泉奈）", banner: "萬花筒寫輪眼！", sequence: [], effect: "dojutsu", params: { variant: "izuna" } },
   { id: "rinnegan", name: "輪迴眼", banner: "輪迴眼！", sequence: [], effect: "dojutsu", params: { variant: "rinnegan" } },
   { id: "byakugan", name: "白眼", banner: "白眼！", sequence: [], effect: "dojutsu", params: { variant: "byakugan" } },
   // Seal orders below are from the Wikipedia jutsu list (jutsu_list.html).
@@ -105,7 +113,10 @@ const JUTSUS = [
 const ELEMENTS = [
   // Newest additions, shown first and open.
   { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "susanooPerfect", "w043"] },
-  { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: ["sharingan", "mangekyo", "rinnegan", "byakugan"] },
+  { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: [
+    "sharingan", "mangekyo", "msSasuke", "emsSasuke", "msMadara", "emsMadara",
+    "msObito", "msKakashi", "msShisui", "msIzuna", "rinnegan", "byakugan",
+  ] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
   { id: "wind", name: "風遁", color: "#5fd6ad", jutsu: ["vacuum"] },
@@ -575,12 +586,23 @@ const susanoo = createSusanoo({
   onEnd: () => effectEnded("susanoo"),
 });
 
+const DOJUTSU_SOUND = {
+  amaterasu: () => sound.roar(),
+  kagutsuchi: () => sound.roar(),
+  kamui: () => sound.whoosh(),
+  kamuiSelf: () => sound.whoosh(),
+  pressure: () => sound.rumble(0.6),
+  meteor: () => sound.rumble(1),
+  crows: () => sound.whoosh(),
+};
+
 const dojutsu = createDojutsu({
   canvas,
   ctx,
   video,
   getFaceDetector: () => faceDetector,
-  onAwaken: (variant) => (variant === "mangekyo" ? sound.thunder(false) : sound.chime()),
+  onAwaken: (variant) => (["sharingan", "rinnegan", "byakugan"].includes(variant) ? sound.chime() : sound.thunder(false)),
+  onAbility: (ability) => DOJUTSU_SOUND[ability]?.(),
   onEnd: () => effectEnded("dojutsu"),
 });
 
