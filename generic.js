@@ -232,7 +232,7 @@ export function createGeneric({ canvas, ctx, video, getHands, getSegmenter, getF
     if (glowy) ctx.globalCompositeOperation = "lighter";
     for (const q of state.parts) {
       q.age += dt;
-      q.vy += gravity * dt;
+      if (!q.rising) q.vy += gravity * dt;
       q.vx *= 1 - drag * dt;
       q.vy *= 1 - drag * dt;
       q.x += q.vx * dt;
@@ -525,6 +525,12 @@ export function createGeneric({ canvas, ctx, video, getHands, getSegmenter, getF
           const tx = x - facing * size * 1.1;
           for (let i = 0; i < 3; i++) emit(tx + rand(-0.2, 0.2) * size, y + rand(-0.2, 0.2) * size, -facing * rand(40, 140), rand(-60, 60), size * rand(0.05, 0.1), 0.45);
         } else if (Math.random() < 0.6) emit(x, y, rand(-30, 30), rand(-30, 30), size * 0.4, 0.3);
+      }
+      // Bubbles rising from below, as if the scene were underwater.
+      if (state.p.bubbles) {
+        for (let i = 0; i < 3; i++) {
+          emit(rand(0, W()), H() * 1.02, rand(-15, 15), -H() * rand(0.25, 0.5), H() * rand(0.006, 0.014), rand(1.5, 2.5), { img: sprite(PALETTES.bubble), rising: true });
+        }
       }
       drawParticles(dt, state.p.splash ? { grow: 0.3, gravity: H() * 1.2 } : { grow: 0.8 });
     },

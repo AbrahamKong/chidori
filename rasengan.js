@@ -153,7 +153,7 @@ export const VARIANTS = {
   wind: { size: 0.9, palette: paletteFrom([140, 225, 255]), shuriken: true, bladeSize: 2.2 },
   tornado: { size: 1, palette: BLUE, rings: [9, 1.3, 2.5] },
   taiji: { size: 1.1, palette: paletteFrom([235, 245, 255]), twoHands: true, moons: true, moonCount: 1, moonPal: DARK, moonSize: 0.75, moonDist: 1.25 },
-  miniShuriken: { size: 0.42, palette: BLUE, shuriken: true, bladeSize: 4.4 },
+  miniShuriken: { size: 0.42, palette: BLUE, shuriken: true, bladeSize: 4.4, onRingTip: true },
   lava: { size: 0.85, palette: paletteFrom([255, 120, 30]), shuriken: true, bladeSize: 5 },
   sageBig: { size: 2.6, palette: paletteFrom([120, 200, 255]), twoHands: true, rings: [5, 1.1, 1.5] },
   ranmaru: { size: 0.8, palette: BLUE, moons: true, moonCount: 6, moonSize: 0.32, moonDist: 1.9 },
@@ -304,7 +304,16 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       const [a, b] = hands.slice(0, 2).map(palmOf);
       target = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, size: (a.size + b.size) / 2 };
     } else {
-      target = palmOf(hands.reduce((best, h) => (h[0].x > best[0].x ? h : best)));
+      const hand = hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
+      target = palmOf(hand);
+      if (state.variant.onRingTip) {
+        // Balanced on the tip of the ring finger, just past the fingertip
+        // along the finger's direction.
+        const tip = toPx(hand[16]), joint = toPx(hand[14]);
+        const len = Math.hypot(tip.x - joint.x, tip.y - joint.y) || 1;
+        const lift = target.size * 0.25;
+        target = { x: tip.x + ((tip.x - joint.x) / len) * lift, y: tip.y + ((tip.y - joint.y) / len) * lift, size: target.size };
+      }
     }
     if (state.hasAnchor) {
       state.x += (target.x - state.x) * 0.45;

@@ -9,6 +9,7 @@ import { createKirin } from "./kirin.js";
 import { createVacuumSphere } from "./wind.js";
 import { createEarthWall } from "./earth.js";
 import { createGeneric } from "./generic.js";
+import { createSusanoo } from "./susanoo.js";
 import { LIST_JUTSU } from "./jutsu-data.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
@@ -78,6 +79,8 @@ const JUTSUS = [
   // Kirin is lightning called down from the sky: the Dragon seal, then
   // Chidori's seals.
   { id: "kirin", name: "雷遁・麒麟", banner: "雷遁・麒麟！", sequence: ["dragon", "ox", "hare", "monkey"], testKey: "i" },
+  // A Mangekyō Sharingan technique with no seals, so it fires from its button.
+  { id: "susanoo", name: "須佐能乎", banner: "須佐能乎！", sequence: [] },
   // Seal orders below are from the Wikipedia jutsu list (jutsu_list.html).
   {
     id: "dragonFire", name: "火遁‧火龍炎彈", banner: "火遁‧火龍炎彈！",
@@ -93,6 +96,8 @@ const JUTSUS = [
 
 // The panel groups jutsu by element.
 const ELEMENTS = [
+  // Newest additions, shown first and open.
+  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "w043"] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
   { id: "wind", name: "風遁", color: "#5fd6ad", jutsu: ["vacuum"] },
@@ -111,7 +116,7 @@ for (const j of JUTSUS) j.effect ||= j.id;
 // engines with its own settings (see jutsu-data.js). A few picked ones join
 // the main list (霧隱之術, 水鮫彈, the 穢土轉生 family); the others go in the
 // archive at the bottom of the panel and only fire from their buttons.
-const FEATURED_LIST = new Set(["w031", "w040", "w240", "w241", "w242"]);
+const FEATURED_LIST = new Set(["w031", "w040", "w043", "w240", "w241", "w242"]);
 const ENGINE_EFFECT = {
   breath: "fireball", generic: "generic", kirin: "kirin", clone: "clone",
   earth: "earth", chidori: "chidori", rasengan: "rasengan", vacuum: "vacuum",
@@ -137,8 +142,9 @@ for (const j of JUTSUS) {
   } else bySequence.set(key, j);
 }
 const SIGNABLE = JUTSUS.filter((j) => !j.noTrigger);
+const IN_NEW = new Set(ELEMENTS[0].jutsu);
 for (const el of ELEMENTS) {
-  el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id).map((j) => j.id));
+  el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id && !IN_NEW.has(j.id)).map((j) => j.id));
   el.archive = JUTSUS.filter((j) => j.archived && j.element === el.id).map((j) => j.id);
 }
 
@@ -438,6 +444,11 @@ function activateJutsu(jutsu) {
     case "summon":
       summoning.activate();
       break;
+    case "susanoo":
+      susanoo.activate();
+      sound.storm();
+      sound.roar();
+      break;
     case "kirin":
       kirin.activate(params);
       sound.storm();
@@ -536,6 +547,15 @@ const earthWall = createEarthWall({
   },
   onCrumble: () => sound.rumble(0.5),
   onEnd: () => effectEnded("earth"),
+});
+
+const susanoo = createSusanoo({
+  canvas,
+  ctx,
+  video,
+  getSegmenter: () => segmenter,
+  getFaceDetector: () => faceDetector,
+  onEnd: () => effectEnded("susanoo"),
 });
 
 const generic = createGeneric({
@@ -1016,7 +1036,7 @@ function renderElementGroups(container, open, fill, keep = () => true, field = "
     if (!list.length) continue;
     const group = document.createElement("details");
     group.className = "element-group";
-    group.open = open;
+    group.open = open || (el.id === "new" && field === "jutsu" && container.id === "demoButtons");
     group.style.setProperty("--el", el.color);
     group.innerHTML = `<summary><span class="el-dot"></span><h3>${el.name}</h3><span class="el-count">${list.length}</span></summary><div class="el-body"></div>`;
     const body = group.querySelector(".el-body");
@@ -1231,6 +1251,7 @@ function loop() {
   checkPending(now);
   drawVideo();
   shadowClone.draw(now);
+  susanoo.draw(now);
   drawSkeleton();
   chidori.draw(now);
   rasengan.draw(now);
