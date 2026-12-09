@@ -181,6 +181,7 @@ const LOCAL_SEAL_IMAGES = { rat: 1, ox: 2, tiger: 3, hare: 4, dragon: 5, snake: 
 
 const STORAGE_KEY = "chidori-samples-v2";
 const PHOTO_KEY = "chidori-photos-v2";
+const INTRO_HIDE_KEY = "chidori-intro-hidden";
 const COUNTDOWN_MS = 3000;
 const RECORD_MS = 3000;
 const PHOTO_AFTER_SAMPLES = 10;
@@ -1151,7 +1152,7 @@ function renderElementGroups(container, open, fill, keep = () => true, field = "
     if (!list.length) continue;
     const group = document.createElement("details");
     group.className = "element-group";
-    group.open = open || ((el.id === "new" || el.id === "dojutsu") && field === "jutsu" && container.id === "demoButtons");
+    group.open = open || (el.id === "new" && field === "jutsu" && container.id === "demoButtons");
     group.style.setProperty("--el", el.color);
     group.innerHTML = `<summary><span class="el-dot"></span><h3>${el.name}</h3><span class="el-count">${list.length}</span></summary><div class="el-body"></div>`;
     const body = group.querySelector(".el-body");
@@ -1448,6 +1449,11 @@ renderDemoButtons();
 renderGuide();
 renderTrainButtons();
 
+// Train-your-seals reminder; closes via ×, the OK button or Esc.
+$("intro").addEventListener("close", () => {
+  if ($("introHide").checked) saveJSON(INTRO_HIDE_KEY, true);
+});
+if (!loadJSON(INTRO_HIDE_KEY, false)) $("intro").showModal();
 $("startBtn").addEventListener("click", start);
 $("jutsuSearch").addEventListener("input", (e) => filterDemo(e.target.value));
 $("clearBtn").addEventListener("click", () => {
@@ -1461,7 +1467,7 @@ $("clearBtn").addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (e.repeat) return;
+  if (e.repeat || $("intro").open) return;
   const seal = SEALS.find((s) => s.key === e.key);
   const jutsu = JUTSUS.find((j) => j.testKey === e.key.toLowerCase());
   if (e.key === " " && rasengan.active) {

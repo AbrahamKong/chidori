@@ -50,6 +50,23 @@
     </div>
   </main>
 
+  <dialog id="intro" aria-labelledby="introTitle">
+    <form method="dialog">
+      <button class="intro-close" value="close" aria-label="關閉">×</button>
+      <h2 id="introTitle">開始之前，先訓練你的手印</h2>
+      <p>每個人的手和鏡頭都不一樣，所以要先錄下<b>你自己的手印</b>，系統才認得出來。</p>
+      <ol>
+        <li>打開面板裡的「<b>訓練手印</b>」。</li>
+        <li>按下手印按鈕，倒數 3 秒後會錄 3 秒，這段時間雙手比好手印。每個手印錄 2～3 次。</li>
+        <li>也錄一些「沒結印」的樣本，例如手放下、隨便揮手。</li>
+        <li>不知道手印怎麼比？看「<b>結印教學</b>」。</li>
+      </ol>
+      <p class="intro-note">樣本只存在這個瀏覽器裡。想先看特效的話，可以用「忍術示範」，不用結印。</p>
+      <label class="intro-hide"><input type="checkbox" id="introHide"> 不再顯示</label>
+      <button class="intro-ok" value="ok" autofocus>我知道了</button>
+    </form>
+  </dialog>
+
   <aside id="panel">
     <details class="section" open>
       <summary><h2>忍術示範</h2></summary>

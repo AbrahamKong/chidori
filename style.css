@@ -558,3 +558,68 @@ details[open] > summary::after { transform: rotate(45deg); }
   #panel { width: auto; border-left: none; border-top: 1px solid var(--border); }
   .seal { width: 44px; font-size: 22px; }
 }
+
+/* ---------- intro dialog: train your seals first ---------- */
+
+#intro {
+  max-width: 460px;
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: 28px 28px 24px;
+  border: 2px solid #c8372d;
+  border-radius: 6px;
+  background: #f3ead8;
+  color: #14110f;
+  font-size: 15px;
+  line-height: 1.7;
+  box-shadow: 0 0 0 4px #f3ead8, 0 0 0 6px #c8372d, 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+#intro::backdrop { background: rgba(5, 7, 13, 0.7); }
+#intro h2 {
+  margin: 0 24px 12px 0;
+  font-family: "Shippori Mincho", serif;
+  font-weight: 800;
+  font-size: 21px;
+  color: #c8372d;
+}
+#intro p { margin: 0 0 10px; }
+#intro ol { margin: 0 0 12px; padding-left: 1.4em; }
+#intro li { margin-bottom: 4px; }
+#intro .intro-note { color: #5a5148; font-size: 13px; }
+#intro .intro-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: #5a5148;
+  font-size: 26px;
+  line-height: 1.2;
+}
+#intro .intro-close:hover { color: #c8372d; }
+#intro .intro-ok {
+  display: block;
+  margin: 16px auto 0;
+  padding: 10px 30px;
+  border: 2px solid #f0b2a6;
+  border-radius: 4px;
+  background: #c8372d;
+  color: #f3ead8;
+  font-family: "Shippori Mincho", serif;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.2em;
+}
+#intro .intro-ok:hover { border-color: #fff; }
+#intro .intro-hide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: #5a5148;
+  font-size: 13px;
+  cursor: pointer;
+}
+#intro .intro-hide input { accent-color: #c8372d; margin: 0; }
