@@ -153,13 +153,13 @@ export const VARIANTS = {
   wind: { size: 0.9, palette: paletteFrom([140, 225, 255]), shuriken: true, bladeSize: 2.2 },
   tornado: { size: 1, palette: BLUE, rings: [9, 1.3, 2.5] },
   taiji: { size: 1.1, palette: paletteFrom([235, 245, 255]), twoHands: true, moons: true, moonCount: 1, moonPal: DARK, moonSize: 0.75, moonDist: 1.25 },
-  miniShuriken: { size: 0.42, palette: BLUE, shuriken: true, bladeSize: 4.4, onRingTip: true },
+  miniShuriken: { size: 0.42, palette: BLUE, shuriken: true, bladeSize: 4.4, onFingertip: true },
   lava: { size: 0.85, palette: paletteFrom([255, 120, 30]), shuriken: true, bladeSize: 5 },
   sageBig: { size: 2.6, palette: paletteFrom([120, 200, 255]), twoHands: true, rings: [5, 1.1, 1.5] },
   ranmaru: { size: 0.8, palette: BLUE, moons: true, moonCount: 6, moonSize: 0.32, moonDist: 1.9 },
   suction: { size: 1.2, palette: BLUE, rings: [12, 1.4, 2.8] },
   fireRasengan: { size: 0.95, palette: paletteFrom([255, 130, 40]) },
-  invisible: { size: 0.45, palette: BLUE, invisible: true },
+  invisible: { size: 0.45, palette: BLUE, invisible: true, onFingertip: true },
   oodama: { size: 1.7, palette: BLUE },
 };
 
@@ -306,12 +306,13 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
     } else {
       const hand = hands.reduce((best, h) => (h[0].x > best[0].x ? h : best));
       target = palmOf(hand);
-      if (state.variant.onRingTip) {
-        // Balanced on the tip of the ring finger, just past the fingertip
-        // along the finger's direction.
-        const tip = toPx(hand[16]), joint = toPx(hand[14]);
+      if (state.variant.onFingertip) {
+        // Floating about 1.5 cm past the index fingertip, along the finger.
+        // A palm (wrist to middle knuckle) is about 9 cm, so 1.5 cm is a sixth
+        // of it; the ball's own radius is added so the gap is to its edge.
+        const tip = toPx(hand[8]), joint = toPx(hand[6]);
         const len = Math.hypot(tip.x - joint.x, tip.y - joint.y) || 1;
-        const lift = target.size * 0.25;
+        const lift = target.size * (1 / 6 + state.variant.size);
         target = { x: tip.x + ((tip.x - joint.x) / len) * lift, y: tip.y + ((tip.y - joint.y) / len) * lift, size: target.size };
       }
     }
