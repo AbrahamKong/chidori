@@ -10,6 +10,7 @@ import { createVacuumSphere } from "./wind.js";
 import { createEarthWall } from "./earth.js";
 import { createGeneric } from "./generic.js";
 import { createSusanoo } from "./susanoo.js";
+import { createPerfectSusanoo } from "./susanoo-perfect.js";
 import { LIST_JUTSU } from "./jutsu-data.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
@@ -81,6 +82,7 @@ const JUTSUS = [
   { id: "kirin", name: "雷遁・麒麟", banner: "雷遁・麒麟！", sequence: ["dragon", "ox", "hare", "monkey"], testKey: "i" },
   // A Mangekyō Sharingan technique with no seals, so it fires from its button.
   { id: "susanoo", name: "須佐能乎", banner: "須佐能乎！", sequence: [] },
+  { id: "susanooPerfect", name: "須佐能乎・完全體", banner: "完全體・須佐能乎！", sequence: [] },
   // Seal orders below are from the Wikipedia jutsu list (jutsu_list.html).
   {
     id: "dragonFire", name: "火遁‧火龍炎彈", banner: "火遁‧火龍炎彈！",
@@ -97,7 +99,7 @@ const JUTSUS = [
 // The panel groups jutsu by element.
 const ELEMENTS = [
   // Newest additions, shown first and open.
-  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "w043"] },
+  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "susanooPerfect", "w043"] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
   { id: "wind", name: "風遁", color: "#5fd6ad", jutsu: ["vacuum"] },
@@ -449,6 +451,11 @@ function activateJutsu(jutsu) {
       sound.storm();
       sound.roar();
       break;
+    case "susanooPerfect":
+      susanooPerfect.activate();
+      sound.storm();
+      sound.roar();
+      break;
     case "kirin":
       kirin.activate(params);
       sound.storm();
@@ -556,6 +563,19 @@ const susanoo = createSusanoo({
   getSegmenter: () => segmenter,
   getFaceDetector: () => faceDetector,
   onEnd: () => effectEnded("susanoo"),
+});
+
+const susanooPerfect = createPerfectSusanoo({
+  canvas,
+  ctx,
+  video,
+  getSegmenter: () => segmenter,
+  getFaceDetector: () => faceDetector,
+  onLoose: () => {
+    sound.whoosh();
+    sound.thunder(false);
+  },
+  onEnd: () => effectEnded("susanooPerfect"),
 });
 
 const generic = createGeneric({
@@ -1252,6 +1272,7 @@ function loop() {
   drawVideo();
   shadowClone.draw(now);
   susanoo.draw(now);
+  susanooPerfect.draw(now);
   drawSkeleton();
   chidori.draw(now);
   rasengan.draw(now);
