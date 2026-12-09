@@ -19,7 +19,7 @@ The side panel lists about 25 featured jutsu, grouped by element (Fire 火遁, W
 - Susanoo 須佐能乎 and Perfect Susanoo 須佐能乎・完全體, Thousand Feeding Sharks 水遁‧千食鮫
 - Shadow Clone 影分身之術, Summoning 通靈之術, Reanimation 穢土轉生
 
-The **Archive 忍術檔案庫** at the bottom of the panel holds about 220 more jutsu from the Wikipedia jutsu list, drawn with shared effect styles (breath, orbs, tornadoes, explosions, projectiles, spikes, walls, fog, rain, beams, body effects, quakes, domes, floods and gusts). They fire from their buttons only. 檔案庫的忍術只能用按鈕發動。
+The **Archive 忍術檔案庫** at the bottom of the panel holds about 220 more jutsu from the Wikipedia jutsu list, plus about 30 non-elemental ones under 其他忍術 (taijutsu, genjutsu, sealing, clan, medical, space-time and Rinnegan techniques), drawn with shared effect styles (breath, orbs, tornadoes, explosions, projectiles, spikes, walls, fog, rain, beams, body effects, quakes, domes, floods and gusts). They fire from their buttons only. 檔案庫的忍術只能用按鈕發動。
 
 ### Signing rules 結印規則
 
@@ -98,6 +98,7 @@ The seal guide 結印教學 shows how to make each seal, drawn from the manga's 
 | `clone.js`, `summon.js`, `wind.js`, `earth.js`, `susanoo.js`, `susanoo-perfect.js`, `dojutsu.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall, Susanoo, Perfect Susanoo, Dōjutsu |
 | `generic.js` | Shared effect styles for the archive 檔案庫的通用特效 |
 | `jutsu-data.js` | Archive jutsu: names, seals, effect settings 檔案庫忍術資料 |
+| `extra-jutsu.js` | Hand-written archive jutsu with no element 手動加入的無屬性忍術 |
 | `tools/build-jutsu-data.py` | Builds `jutsu-data.js` from a saved copy of the Wikipedia list |
 
 Jutsu names and seal orders in the archive come from the Chinese Wikipedia article 火影忍者術列表. 檔案庫的忍術名稱與結印順序來自中文維基百科。

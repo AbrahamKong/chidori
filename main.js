@@ -13,6 +13,7 @@ import { createSusanoo } from "./susanoo.js";
 import { createPerfectSusanoo } from "./susanoo-perfect.js";
 import { createDojutsu } from "./dojutsu.js";
 import { LIST_JUTSU } from "./jutsu-data.js";
+import { EXTRA_JUTSU } from "./extra-jutsu.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -140,7 +141,7 @@ const ENGINE_EFFECT = {
   breath: "fireball", generic: "generic", kirin: "kirin", clone: "clone",
   earth: "earth", chidori: "chidori", rasengan: "rasengan", vacuum: "vacuum",
 };
-for (const w of LIST_JUTSU) {
+for (const w of [...LIST_JUTSU, ...EXTRA_JUTSU]) {
   JUTSUS.push({
     id: w.id, name: w.name, banner: `${w.name}！`, sequence: w.seals, element: w.element, rank: w.rank,
     effect: ENGINE_EFFECT[w.engine], variant: w.params.variant || w.params.mode, params: w.params,
