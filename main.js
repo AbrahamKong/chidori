@@ -6,6 +6,8 @@ import { createChidori } from "./chidori.js";
 import { createRasengan } from "./rasengan.js";
 import { createSummoning } from "./summon.js";
 import { createKirin } from "./kirin.js";
+import { createVacuumSphere } from "./wind.js";
+import { createEarthWall } from "./earth.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -66,13 +68,38 @@ const JUTSUS = [
     sequence: ["cross", "horse", "twoPalms"], testKey: "j", effect: "rasengan", variant: "nineTails",
   },
   {
-    id: "phoenix", name: "火遁・鳳仙火之術", banner: "火遁・鳳仙火之術！",
+    id: "phoenix", name: "火遁‧鳳仙花火", banner: "火遁‧鳳仙花火！",
     sequence: ["rat", "tiger", "dog", "ox", "hare", "tiger"], testKey: "k", effect: "fireball", variant: "phoenix",
   },
   { id: "summon", name: "通靈之術", banner: "通靈之術！", sequence: ["boar", "dog", "bird", "monkey", "ram"], testKey: "l" },
   // Kirin is lightning called down from the sky: the Dragon seal, then
   // Chidori's seals.
   { id: "kirin", name: "雷遁・麒麟", banner: "雷遁・麒麟！", sequence: ["dragon", "ox", "hare", "monkey"], testKey: "i" },
+  // Seal orders below are from the Wikipedia jutsu list (jutsu_list.html).
+  {
+    id: "dragonFire", name: "火遁‧火龍炎彈", banner: "火遁‧火龍炎彈！",
+    sequence: ["ram", "horse", "snake", "dragon", "rat", "ox", "tiger"], testKey: "a", effect: "fireball", variant: "dragons",
+  },
+  {
+    id: "waterWave", name: "水遁‧水亂波", banner: "水遁‧水亂波！",
+    sequence: ["dragon", "ox", "hare"], testKey: "u", effect: "fireball", variant: "water",
+  },
+  { id: "vacuum", name: "風遁·真空玉", banner: "風遁·真空玉！", sequence: ["rat", "hare", "dog"], testKey: "z" },
+  { id: "earthWall", name: "土遁·土流壁", banner: "土遁·土流壁！", sequence: ["dragon", "ram"], testKey: "x", effect: "earth" },
+];
+
+// The panel groups jutsu by element.
+const ELEMENTS = [
+  { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
+  { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
+  { id: "wind", name: "風遁", color: "#5fd6ad", jutsu: ["vacuum"] },
+  { id: "lightning", name: "雷遁", color: "#a9bcff", jutsu: ["chidori", "kirin"] },
+  { id: "earth", name: "土遁", color: "#c99a5b", jutsu: ["earthWall"] },
+  {
+    id: "rasengan", name: "螺旋丸系列", color: "#6cc4ff",
+    jutsu: ["rasengan", "bigRasengan", "barrage", "planetary", "shuriken", "tailed", "rainbow", "magnet", "scorch", "nineTails"],
+  },
+  { id: "other", name: "其他忍術", color: "#c7a6ff", jutsu: ["clone", "summon"] },
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
@@ -355,7 +382,12 @@ function activateJutsu(jutsu) {
   else if (jutsu.effect === "clone") shadowClone.activate();
   else if (jutsu.effect === "fireball") {
     fireball.activate(jutsu.variant);
-    sound.roar();
+    if (jutsu.variant === "water") sound.gush();
+    else sound.roar();
+  } else if (jutsu.effect === "vacuum") {
+    vacuum.activate();
+  } else if (jutsu.effect === "earth") {
+    earthWall.activate();
   } else if (jutsu.effect === "summon") {
     summoning.activate();
   } else if (jutsu.effect === "kirin") {
@@ -421,6 +453,26 @@ const kirin = createKirin({
     shake(main ? 600 : 250);
   },
   onEnd: () => effectEnded("kirin"),
+});
+
+const vacuum = createVacuumSphere({
+  canvas,
+  ctx,
+  video,
+  getFaceDetector: () => faceDetector,
+  onShot: () => sound.whoosh(),
+  onEnd: () => effectEnded("vacuum"),
+});
+
+const earthWall = createEarthWall({
+  canvas,
+  ctx,
+  onRise: () => {
+    sound.rumble();
+    shake(700);
+  },
+  onCrumble: () => sound.rumble(0.5),
+  onEnd: () => effectEnded("earth"),
 });
 
 const fireball = createFireball({
@@ -743,7 +795,72 @@ const sound = (() => {
     osc.stop(now + 0.2);
   }
 
-  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark };
+  // Water Wave: a rushing gush, band-passed noise that swells and bubbles.
+  function gush() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(4.5);
+    const bandpass = ac.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.value = 900;
+    bandpass.Q.value = 0.8;
+    const lfo = ac.createOscillator();
+    lfo.frequency.value = 7;
+    const lfoGain = ac.createGain();
+    lfoGain.gain.value = 300;
+    lfo.connect(lfoGain).connect(bandpass.frequency);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.9, now + 0.3);
+    gain.gain.setValueAtTime(0.9, now + 3.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 4.4);
+    src.connect(bandpass).connect(gain).connect(ac.destination);
+    src.start(now);
+    lfo.start(now);
+    src.stop(now + 4.5);
+    lfo.stop(now + 4.5);
+  }
+
+  // Vacuum Sphere: a quick whoosh, a band of noise sweeping down.
+  function whoosh() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(0.5);
+    const bandpass = ac.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.Q.value = 2;
+    bandpass.frequency.setValueAtTime(2400, now);
+    bandpass.frequency.exponentialRampToValueAtTime(500, now + 0.35);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.8, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    src.connect(bandpass).connect(gain).connect(ac.destination);
+    src.start(now);
+    src.stop(now + 0.5);
+  }
+
+  // Earth Flow Wall: grinding, rumbling rock.
+  function rumble(level = 1) {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noise(1.6);
+    const lowpass = ac.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 220;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.start(now);
+    src.stop(now + 1.6);
+  }
+
+  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark, gush, whoosh, rumble };
 })();
 
 // ---------- rendering ----------
@@ -791,7 +908,11 @@ function renderSequence() {
   }
   $("sequence").hidden = !anyShown;
   for (const j of JUTSUS) {
-    if (progress[j.id] > 0) $("guide").querySelector(`[data-jutsu="${j.id}"]`)?.setAttribute("open", "");
+    if (progress[j.id] > 0) {
+      const entry = $("guide").querySelector(`[data-jutsu="${j.id}"]`);
+      entry?.setAttribute("open", "");
+      entry?.closest(".element-group")?.setAttribute("open", "");
+    }
   }
   for (const j of JUTSUS) {
     for (const container of [$("sequence"), $("guide")]) {
@@ -814,10 +935,24 @@ function renderHud() {
     </div>`).join("");
 }
 
-function renderDemoButtons() {
-  const container = $("demoButtons");
+// A folding group per element, holding whatever each jutsu puts in it.
+function renderElementGroups(container, open, fill) {
   container.innerHTML = "";
-  for (const j of JUTSUS) {
+  for (const el of ELEMENTS) {
+    const list = el.jutsu.map((id) => JUTSUS.find((j) => j.id === id));
+    const group = document.createElement("details");
+    group.className = "element-group";
+    group.open = open;
+    group.style.setProperty("--el", el.color);
+    group.innerHTML = `<summary><span class="el-dot"></span><h3>${el.name}</h3><span class="el-count">${list.length}</span></summary><div class="el-body"></div>`;
+    const body = group.querySelector(".el-body");
+    for (const j of list) fill(body, j);
+    container.append(group);
+  }
+}
+
+function renderDemoButtons() {
+  renderElementGroups($("demoButtons"), false, (body, j) => {
     const btn = document.createElement("button");
     btn.innerHTML = `<b>${j.name}</b><kbd>${j.testKey.toUpperCase()}</kbd>`;
     btn.addEventListener("click", () => {
@@ -827,15 +962,13 @@ function renderDemoButtons() {
       }
       activateJutsu(j);
     });
-    container.append(btn);
-  }
+    body.append(btn);
+  });
 }
 
 function renderGuide() {
-  const container = $("guide");
-  container.innerHTML = "";
-  // Each jutsu folds away; its summary already shows the seal order.
-  for (const j of JUTSUS) {
+  // Each jutsu folds away inside its element; its summary shows the seal order.
+  renderElementGroups($("guide"), false, (container, j) => {
     const section = document.createElement("details");
     section.className = "jutsu";
     section.dataset.jutsu = j.id;
@@ -844,7 +977,7 @@ function renderGuide() {
     container.append(section);
     const cards = section.querySelector(".cards");
     j.sequence.forEach((id, i) => cards.append(renderCard(id, i)));
-  }
+  });
   renderSequence();
 }
 
@@ -1000,6 +1133,8 @@ function loop() {
   rasengan.draw(now);
   fireball.draw(now);
   kirin.draw(now);
+  earthWall.draw(now);
+  vacuum.draw(now);
   summoning.draw(now);
 }
 

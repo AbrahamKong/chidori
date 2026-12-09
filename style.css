@@ -419,8 +419,26 @@ details[open] > summary::after { transform: rotate(45deg); }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.6; }
 
 
-#demoButtons {
-  display: grid;
+#demoButtons, #guide { display: grid; gap: 6px; }
+
+/* A folding group per element, marked with the element's color. */
+.element-group {
+  border-left: 3px solid var(--el);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.element-group > summary { padding: 8px 10px; }
+.element-group h3 { margin: 0; font-size: 15px; }
+.el-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--el);
+  box-shadow: 0 0 8px var(--el);
+}
+.el-count { color: var(--muted); font-size: 12px; }
+.el-body { display: grid; gap: 6px; padding: 0 8px 8px; }
+#demoButtons .el-body {
   /* minmax(0, ...) lets long jutsu names wrap instead of widening the page. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -434,7 +452,6 @@ details[open] > summary::after { transform: rotate(45deg); }
 }
 #demoButtons b { font-size: 14px; }
 
-#guide { display: grid; gap: 6px; }
 .jutsu {
   border: 1px solid var(--border);
   border-radius: 10px;
