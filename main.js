@@ -111,11 +111,11 @@ const JUTSUS = [
 
 // The panel groups jutsu by element.
 const ELEMENTS = [
-  // Newest additions, shown first and open.
+  // Newest additions, shown first and open; each also stays in its own group.
   { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanooPerfect", "w043", "emsMadara", "kirin", "magnet"] },
   { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: [
     "sharingan", "mangekyo", "msSasuke", "emsSasuke", "msMadara", "emsMadara",
-    "msObito", "msKakashi", "msShisui", "msIzuna", "susanoo", "rinnegan", "byakugan",
+    "msObito", "msKakashi", "msShisui", "msIzuna", "susanoo", "susanooPerfect", "rinnegan", "byakugan",
   ] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
@@ -161,11 +161,8 @@ for (const j of JUTSUS) {
   } else bySequence.set(key, j);
 }
 const SIGNABLE = JUTSUS.filter((j) => !j.noTrigger);
-const IN_NEW = new Set(ELEMENTS[0].jutsu);
-// A jutsu shown in 新增忍術 leaves its own group until it moves back.
-for (const el of ELEMENTS.slice(1)) el.jutsu = el.jutsu.filter((id) => !IN_NEW.has(id));
 for (const el of ELEMENTS) {
-  el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id && !IN_NEW.has(j.id)).map((j) => j.id));
+  el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id).map((j) => j.id));
   el.archive = JUTSUS.filter((j) => j.archived && j.element === el.id).map((j) => j.id);
 }
 
