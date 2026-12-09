@@ -115,7 +115,7 @@ const ELEMENTS = [
   { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanooPerfect", "w043", "emsMadara", "kirin", "magnet"] },
   { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: [
     "sharingan", "mangekyo", "msSasuke", "emsSasuke", "msMadara", "emsMadara",
-    "msObito", "msKakashi", "msShisui", "msIzuna", "rinnegan", "byakugan",
+    "msObito", "msKakashi", "msShisui", "msIzuna", "susanoo", "rinnegan", "byakugan",
   ] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
@@ -126,7 +126,7 @@ const ELEMENTS = [
     id: "rasengan", name: "螺旋丸系列", color: "#6cc4ff",
     jutsu: ["rasengan", "bigRasengan", "barrage", "planetary", "shuriken", "tailed", "rainbow", "magnet", "scorch", "nineTails"],
   },
-  { id: "other", name: "其他忍術", color: "#c7a6ff", jutsu: ["clone", "summon", "susanoo"] },
+  { id: "other", name: "其他忍術", color: "#c7a6ff", jutsu: ["clone", "summon"] },
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
@@ -667,11 +667,18 @@ function activateChidori(params = {}) {
 
 const sound = (() => {
   let ac = null;
+  let out = null;
   let nodes = null;
 
   function ensure() {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!ac && AC) ac = new AC();
+    if (!ac && AC) {
+      ac = new AC();
+      // Every sound goes through one master gain, so turning 音效 off
+      // silences the ones already playing too.
+      out = ac.createGain();
+      out.connect(ac.destination);
+    }
     if (ac?.state === "suspended") ac.resume();
     return ac;
   }
@@ -697,7 +704,7 @@ const sound = (() => {
     const burstGain = ac.createGain();
     burstGain.gain.setValueAtTime(0.9, now);
     burstGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-    burst.connect(lowpass).connect(burstGain).connect(ac.destination);
+    burst.connect(lowpass).connect(burstGain).connect(out);
     burst.start(now);
     burst.stop(now + 1);
 
@@ -720,7 +727,7 @@ const sound = (() => {
     const master = ac.createGain();
     master.gain.setValueAtTime(0, now);
     master.gain.linearRampToValueAtTime(0.5, now + 0.15);
-    src.connect(bandpass).connect(crackle).connect(master).connect(ac.destination);
+    src.connect(bandpass).connect(crackle).connect(master).connect(out);
     src.start();
     lfo.start();
     const timer = setInterval(() => {
@@ -756,7 +763,7 @@ const sound = (() => {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.7, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-    src.connect(filter).connect(gain).connect(ac.destination);
+    src.connect(filter).connect(gain).connect(out);
     src.start(now);
     src.stop(now + 0.6);
   }
@@ -777,7 +784,7 @@ const sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.9, now + 0.4);
     gain.gain.setValueAtTime(0.9, now + 4.5);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 5.9);
-    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.connect(lowpass).connect(gain).connect(out);
     src.start(now);
     src.stop(now + 6);
 
@@ -788,7 +795,7 @@ const sound = (() => {
     highpass.frequency.value = 2500;
     const crackleGain = ac.createGain();
     crackleGain.gain.value = 0;
-    crackle.connect(highpass).connect(crackleGain).connect(ac.destination);
+    crackle.connect(highpass).connect(crackleGain).connect(out);
     crackle.start(now);
     crackle.stop(now + 6);
     for (let t = 0.2; t < 5.4; t += 0.04) {
@@ -830,7 +837,7 @@ const sound = (() => {
     master.gain.linearRampToValueAtTime(0.6, now + 0.4);
     src.connect(bandpass).connect(master);
     tone.connect(toneFilter).connect(toneGain).connect(master);
-    master.connect(ac.destination);
+    master.connect(out);
     src.start();
     lfo.start();
     tone.start();
@@ -874,7 +881,7 @@ const sound = (() => {
     const gain = ac.createGain();
     gain.gain.setValueAtTime(0.9, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(out);
     osc.start(now);
     osc.stop(now + 0.55);
     poof();
@@ -893,7 +900,7 @@ const sound = (() => {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.8, now + 1.2);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 5);
-    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.connect(lowpass).connect(gain).connect(out);
     src.start(now);
     src.stop(now + 5);
   }
@@ -910,7 +917,7 @@ const sound = (() => {
     const crackGain = ac.createGain();
     crackGain.gain.setValueAtTime(big ? 1 : 0.5, now);
     crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    crack.connect(highpass).connect(crackGain).connect(ac.destination);
+    crack.connect(highpass).connect(crackGain).connect(out);
     crack.start(now);
     crack.stop(now + 0.3);
 
@@ -923,7 +930,7 @@ const sound = (() => {
     const boomGain = ac.createGain();
     boomGain.gain.setValueAtTime(big ? 1 : 0.4, now + 0.02);
     boomGain.gain.exponentialRampToValueAtTime(0.001, now + (big ? 2.4 : 1.2));
-    boom.connect(lowpass).connect(boomGain).connect(ac.destination);
+    boom.connect(lowpass).connect(boomGain).connect(out);
     boom.start(now);
     boom.stop(now + 2.5);
   }
@@ -946,7 +953,7 @@ const sound = (() => {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.7, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(formant).connect(gain).connect(ac.destination);
+    osc.connect(formant).connect(gain).connect(out);
     osc.start(now);
     osc.stop(now + 0.2);
   }
@@ -971,7 +978,7 @@ const sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.9, now + 0.3);
     gain.gain.setValueAtTime(0.9, now + 3.4);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 4.4);
-    src.connect(bandpass).connect(gain).connect(ac.destination);
+    src.connect(bandpass).connect(gain).connect(out);
     src.start(now);
     lfo.start(now);
     src.stop(now + 4.5);
@@ -993,7 +1000,7 @@ const sound = (() => {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.8, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-    src.connect(bandpass).connect(gain).connect(ac.destination);
+    src.connect(bandpass).connect(gain).connect(out);
     src.start(now);
     src.stop(now + 0.5);
   }
@@ -1011,7 +1018,7 @@ const sound = (() => {
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(level, now + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
-      osc.connect(gain).connect(ac.destination);
+      osc.connect(gain).connect(out);
       osc.start(now);
       osc.stop(now + 1.4);
     }
@@ -1030,13 +1037,23 @@ const sound = (() => {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(level, now + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
-    src.connect(lowpass).connect(gain).connect(ac.destination);
+    src.connect(lowpass).connect(gain).connect(out);
     src.start(now);
     src.stop(now + 1.6);
   }
 
-  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark, gush, whoosh, rumble, chime };
+  function setEnabled(on) {
+    if (!ac) return;
+    out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.02);
+    if (!on) {
+      stop();
+      humStop();
+    }
+  }
+
+  return { setEnabled, ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark, gush, whoosh, rumble, chime };
 })();
+$("soundOn").addEventListener("change", (e) => sound.setEnabled(e.target.checked));
 
 // ---------- rendering ----------
 
