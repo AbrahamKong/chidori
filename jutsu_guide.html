@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jutsu List 忍術列表</title>
+<style>
+  :root { --bg: #f6f3ec; --fg: #1d1a16; --muted: #6b6258; --card: #fffdf8; --border: #e2dace; --accent: #c8372d; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0f1420; --fg: #e9edf5; --muted: #98a2b3; --card: #161d2c; --border: #273246; --accent: #ff6b5e; }
+  }
+  :root[data-theme="dark"] { --bg: #0f1420; --fg: #e9edf5; --muted: #98a2b3; --card: #161d2c; --border: #273246; --accent: #ff6b5e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin: 0; font-size: 34px; }
+  .source { margin: -8px 0 16px; font-size: 13px; color: var(--muted); }
+  .source a { color: inherit; }
+  h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .intro { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin: 20px 0; }
+  .intro > div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .intro h4 { margin: 0 0 6px; }
+  .intro ul { margin: 0; padding-left: 18px; }
+  .toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .toolbar input[type=search] { flex: 1 1 220px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
+  .chip { padding: 6px 12px; border: 1px solid var(--border); border-left: 4px solid var(--el); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--el); color: #fff; }
+  label.toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+  .element { margin-top: 28px; }
+  .element h2 { margin: 0; padding-left: 10px; border-left: 5px solid var(--el); font-size: 22px; }
+  .count { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .blurb { margin: 4px 0 12px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--el); border-radius: 10px; }
+  .card header { display: flex; align-items: baseline; gap: 8px; }
+  .card h3 { margin: 0; font-size: 17px; flex: 1; }
+  .rank { min-width: 26px; padding: 1px 7px; border-radius: 6px; background: var(--border); font-size: 12px; font-weight: 700; text-align: center; }
+  .r-S { background: #c8372d; color: #fff; } .r-A { background: #e07b2e; color: #fff; } .r-B { background: #3f7fd8; color: #fff; }
+  .seals { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seal { padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; font-weight: 700; }
+  .none { color: var(--muted); font-size: 13px; }
+  .note { margin: 0; color: var(--muted); font-size: 12px; }
+  .desc { margin: 0; flex: 1; }
+  .card footer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .users { flex: 1 1 100%; }
+  .tag { padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; }
+  .tag.main { border-color: var(--accent); color: var(--accent); }
+  .hidden { display: none !important; }
+  .source { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .intro { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Jutsu List 忍術列表<small>《火影忍者》五大性質變化與螺旋丸、通靈系列，共 238 個術，其中 36 個有記載結印。</small></h1>
+  <p class="source">資料來源：中文維基百科〈<a href="https://zh.wikipedia.org/wiki/%E7%81%AB%E5%BD%B1%E5%BF%8D%E8%80%85%E8%A1%93%E5%88%97%E8%A1%A8">火影忍者術列表</a>〉，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a> 授權使用。Source: Chinese Wikipedia, licensed CC BY-SA 4.0.</p>
+  <div class="intro">
+    <div>
+      <h4>Five elements 五大性質變化</h4>
+      <p>查克拉有火、風、雷、土、水五種性質，彼此相剋：火剋風、風剋雷、雷剋土、土剋水、水剋火。大部分忍術要依序結出十二地支命名的手印才能發動，只涉及形態變化的術（例如螺旋丸）則不需要結印。</p>
+      <p>每張卡片最下面標出這個術在 app 裡的位置：「主列表」是有手工特效的忍術，「檔案庫」用通用特效呈現，只能按按鈕發動。</p>
+    </div>
+    <div>
+      <h4>Ranks 等級</h4>
+      <ul><li><b>S</b> 奧義、極意水準</li><li><b>A</b> 禁術、超高等忍術</li><li><b>B</b> 上忍水準</li><li><b>C</b> 中忍水準</li><li><b>D</b> 下忍水準</li><li><b>E</b> 學校水準</li></ul>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜尋名稱、說明或使用者，例如：鮫、宇智波、水牢">
+    <button class="chip" data-el="fire" style="--el: #ff7a3d">火遁</button><button class="chip" data-el="water" style="--el: #4aa8ff">水遁</button><button class="chip" data-el="wind" style="--el: #4fc79f">風遁</button><button class="chip" data-el="earth" style="--el: #c99a5b">土遁</button><button class="chip" data-el="lightning" style="--el: #8fa8ff">雷遁</button><button class="chip" data-el="rasengan" style="--el: #6cc4ff">螺旋丸系列</button><button class="chip" data-el="other" style="--el: #b892ff">通靈之術</button>
+    <label class="toggle"><input type="checkbox" id="sealed"> 只看有結印</label>
+  </div>
+  
+    <section class="element" id="fire" style="--el: #ff7a3d">
+      <h2>Fire Release 火遁 <span class="count">27</span></h2>
+      <p class="blurb">高熱查克拉，燒盡接觸的一切。剋風，被水剋。</p>
+      <div class="grid">
+      <article class="card" data-seals="1" data-text="火遁‧豪火球以查克拉提煉，從口中發出一發大火球，其威力可以燒出直徑7公尺的洞穴來，非一般下忍能學懂。宇智波一族所創，宇智波佐助、宇智波止水、宇智波鼬和卡卡西、宇智波紗羅妲、宇智波帶土都用過">
+        <header><h3>火遁‧豪火球</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">未</span><span class="seal">申</span><span class="seal">亥</span><span class="seal">午</span><span class="seal">寅</span></div>
+        
+        <p class="desc">以查克拉提煉，從口中發出一發大火球，其威力可以燒出直徑7公尺的洞穴來，非一般下忍能學懂。</p>
+        <footer><span class="users">宇智波一族所創，宇智波佐助、宇智波止水、宇智波鼬和卡卡西、宇智波紗羅妲、宇智波帶土都用過</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧豪炎以查克拉提煉，從口中發出一發火球。木葉猿飛一族">
+        <header><h3>火遁‧豪炎</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">以查克拉提煉，從口中發出一發火球。</p>
+        <footer><span class="users">木葉猿飛一族</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧鳳仙花火從口中連續吐出火球，攻擊軌道就像鳳仙花的果實，火球的軌跡可用查克拉來操縱，同時也可以在其中加入手裏劍加強威力。宇智波佐助、宇智波鼬">
+        <header><h3>火遁‧鳳仙花火</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">寅</span><span class="seal">戌</span><span class="seal">丑</span><span class="seal">卯</span><span class="seal">寅</span></div>
+        
+        <p class="desc">從口中連續吐出火球，攻擊軌道就像鳳仙花的果實，火球的軌跡可用查克拉來操縱，同時也可以在其中加入手裏劍加強威力。</p>
+        <footer><span class="users">宇智波佐助、宇智波鼬</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧鳳仙花爪紅放出多個手裏劍，並以火遁·鳳仙火使手裏劍燃燒進而發動攻擊。宇智波鼬">
+        <header><h3>火遁‧鳳仙花爪紅</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">寅</span><span class="seal">戌</span><span class="seal">丑</span><span class="seal">卯</span><span class="seal">寅</span></div>
+        
+        <p class="desc">放出多個手裏劍，並以火遁·鳳仙火使手裏劍燃燒進而發動攻擊。</p>
+        <footer><span class="users">宇智波鼬</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧龍火在結印之後放出直線型的火焰，速度和威力都是一等一的，威力足夠打斷大型樹木。宇智波一族、御手洗紅豆（動畫原創169話）">
+        <header><h3>火遁‧龍火</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">辰</span><span class="seal">卯</span><span class="seal">寅</span></div>
+        
+        <p class="desc">在結印之後放出直線型的火焰，速度和威力都是一等一的，威力足夠打斷大型樹木。</p>
+        <footer><span class="users">宇智波一族、御手洗紅豆（動畫原創169話）</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧豪龍火施術者用查克拉提煉出高熱度的火焰並凝聚成火龍再沖向敵人，威力十分驚人。宇智波佐助、宇智波止水">
+        <header><h3>火遁‧豪龍火</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">寅</span></div>
+        
+        <p class="desc">施術者用查克拉提煉出高熱度的火焰並凝聚成火龍再沖向敵人，威力十分驚人。</p>
+        <footer><span class="users">宇智波佐助、宇智波止水</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧蝦蟆油炎彈連合忍術，使用火遁點燃蝦蟆文太所吐出的油，燒盡前方一切物體，範圍廣，不易逃離，所以傷害力極高。雖屬火遁，但是因為有蝦蟆油的輔助，所以比一般的水遁難以抵擋。自來也和癩蝦蟆文太">
+        <header><h3>火遁‧蝦蟆油炎彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">連合忍術，使用火遁點燃蝦蟆文太所吐出的油，燒盡前方一切物體，範圍廣，不易逃離，所以傷害力極高。雖屬火遁，但是因為有蝦蟆油的輔助，所以比一般的水遁難以抵擋。</p>
+        <footer><span class="users">自來也和癩蝦蟆文太</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧炎彈從口中噴出火焰攻擊對手。自來也">
+        <header><h3>火遁‧炎彈</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中噴出火焰攻擊對手。</p>
+        <footer><span class="users">自來也</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧大炎彈炎彈強化版，自來也在仙人模式時使用。把體內仙術查克拉練成油，在充滿口腔的油吐出的同時使用火遁忍術將其燃燒。自來也">
+        <header><h3>火遁‧大炎彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">炎彈強化版，自來也在仙人模式時使用。把體內仙術查克拉練成油，在充滿口腔的油吐出的同時使用火遁忍術將其燃燒。</p>
+        <footer><span class="users">自來也</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧火龍炎彈從口中吐出極強力的大火球，有如狂暴的龍般舞動。要讓火龍遵從施術者的意思，是非常困難的事情，只有技術熟練的忍者，才能夠學會。施術者所吐出來地火焰，會分成前、左、右三個方向一起向對方襲去，火龍的方向由查克拉所操控，並在一瞬間讓敵人變成灰燼，很難躲避。其威力可以將池塘的水在一瞬間蒸發。三代火影、自來也">
+        <header><h3>火遁‧火龍炎彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">未</span><span class="seal">午</span><span class="seal">巳</span><span class="seal">辰</span><span class="seal">子</span><span class="seal">丑</span><span class="seal">寅</span></div>
+        
+        <p class="desc">從口中吐出極強力的大火球，有如狂暴的龍般舞動。要讓火龍遵從施術者的意思，是非常困難的事情，只有技術熟練的忍者，才能夠學會。施術者所吐出來地火焰，會分成前、左、右三個方向一起向對方襲去，火龍的方向由查克拉所操控，並在一瞬間讓敵人變成灰燼，很難躲避。其威力可以將池塘的水在一瞬間蒸發。</p>
+        <footer><span class="users">三代火影、自來也</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧灰積燒從口中吐出灼熱的煙塵雲包圍敵人，再由施術者咬砌嵌在臼齒的打火石來引燃煙塵，達到類似塵爆的狀態以燒傷敵人。因為所吐出的是煙灰而不是火焰，所以能在空氣中維持及燃燒一段時間。猿飛阿斯瑪、木葉丸">
+        <header><h3>火遁‧灰積燒</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">子</span><span class="seal">寅</span></div>
+        
+        <p class="desc">從口中吐出灼熱的煙塵雲包圍敵人，再由施術者咬砌嵌在臼齒的打火石來引燃煙塵，達到類似塵爆的狀態以燒傷敵人。因為所吐出的是煙灰而不是火焰，所以能在空氣中維持及燃燒一段時間。</p>
+        <footer><span class="users">猿飛阿斯瑪、木葉丸</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧頭刻苦超大型的火球,威力大到可燒盡整座森林。角都">
+        <header><h3>火遁‧頭刻苦</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">超大型的火球,威力大到可燒盡整座森林。</p>
+        <footer><span class="users">角都</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧神火配合風遁‧神風，可把一切燒成灰燼。追擊巫女紫苑的四人組使用（疾風傳劇場）。">
+        <header><h3>火遁‧神火</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合風遁‧神風，可把一切燒成灰燼。</p>
+        <footer><span class="users">追擊巫女紫苑的四人組使用（疾風傳劇場）。</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧火龍彈從口中噴吐一束火焰，火焰會附帶灼傷效果。三代火影、木葉丸">
+        <header><h3>火遁‧火龍彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中噴吐一束火焰，火焰會附帶灼傷效果。</p>
+        <footer><span class="users">三代火影、木葉丸</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧素燒之術配合土遁‧天降黏土，可將敵人用素燒的方式燒成一個大泥偶。暗部忍者。">
+        <header><h3>火遁‧素燒之術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合土遁‧天降黏土，可將敵人用素燒的方式燒成一個大泥偶。</p>
+        <footer><span class="users">暗部忍者。</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧豪火滅卻威力驚人的火遁術，施術者會發出超過10倍以上的豪火球，火焰的規模遠遠超出豪火球，能夠做出一大片火海。需要多人使用水陣壁才擋得了。宇智波斑（漫畫560話）">
+        <header><h3>火遁‧豪火滅卻</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">威力驚人的火遁術，施術者會發出超過10倍以上的豪火球，火焰的規模遠遠超出豪火球，能夠做出一大片火海。需要多人使用水陣壁才擋得了。</p>
+        <footer><span class="users">宇智波斑（漫畫560話）</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="火遁‧豪火滅矢吐出比火遁.豪火滅卻更強的火矛，火焰蔓延速度比豪火滅卻快。宇智波斑">
+        <header><h3>火遁‧豪火滅矢</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">丑</span><span class="seal">戌</span><span class="seal">午</span><span class="seal">亥</span><span class="seal">寅</span></div>
+        
+        <p class="desc">吐出比火遁.豪火滅卻更強的火矛，火焰蔓延速度比豪火滅卻快。</p>
+        <footer><span class="users">宇智波斑</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧灰塵隱查克拉聚集在喉嚨後，向前方吐出一團高溫的灰塵，灰塵落地後會向四周擴散，並對敵人產生高溫傷害，持續一段時間後爆炸。施術者可以憑藉灰塵阻礙敵人的視線，從而隱藏自己。宇智波斑">
+        <header><h3>火遁‧灰塵隱</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">查克拉聚集在喉嚨後，向前方吐出一團高溫的灰塵，灰塵落地後會向四周擴散，並對敵人產生高溫傷害，持續一段時間後爆炸。施術者可以憑藉灰塵阻礙敵人的視線，從而隱藏自己。</p>
+        <footer><span class="users">宇智波斑</span><span class="tag">檔案庫</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧龍炎放歌之術可謂是豪龍火之術的強化版，數個龍頭型火炎對敵人進行攻擊。宇智波斑">
+        <header><h3>火遁‧龍炎放歌之術</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">可謂是豪龍火之術的強化版，數個龍頭型火炎對敵人進行攻擊。</p>
+        <footer><span class="users">宇智波斑</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧鼠毛玉口中發射鼠狀火燄，可分散成大量的火炎追蹤彈。二尾柚木斗">
+        <header><h3>火遁‧鼠毛玉</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">口中發射鼠狀火燄，可分散成大量的火炎追蹤彈。</p>
+        <footer><span class="users">二尾柚木斗</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧起爆炎陣以埋於地面的大量起爆符纏住並引發連環大爆破。山椒魚半藏">
+        <header><h3>火遁‧起爆炎陣</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">以埋於地面的大量起爆符纏住並引發連環大爆破。</p>
+        <footer><span class="users">山椒魚半藏</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧鬼燈籠自身周圍浮現出無數個有著般若外貌的火球，朝著目標攻擊。無垢">
+        <header><h3>火遁‧鬼燈籠</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">自身周圍浮現出無數個有著般若外貌的火球，朝著目標攻擊。</p>
+        <footer><span class="users">無垢</span><span class="tag">檔案庫</span><span class="tag style">環繞的球</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧天牢把火屬性査克拉聚集在手中烙相目標使對方不能使用査克拉，中此禁錮術者若果強行使用會虛脫倒下，擅自從陸路逃出鬼燈城者甚至會自燃而亡。無為">
+        <header><h3>火遁‧天牢</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把火屬性査克拉聚集在手中烙相目標使對方不能使用査克拉，中此禁錮術者若果強行使用會虛脫倒下，擅自從陸路逃出鬼燈城者甚至會自燃而亡。</p>
+        <footer><span class="users">無為</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧豪火天牢火遁·天牢的強化版無為在木葉眾人制服無垢所脫變成的「悟」後所施展，強大如「悟」也被此招禁錮行動。">
+        <header><h3>火遁‧豪火天牢</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">火遁·天牢的強化版</p>
+        <footer><span class="users">無為在木葉眾人制服無垢所脫變成的「悟」後所施展，強大如「悟」也被此招禁錮行動。</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧天牢火劍把火屬性査克拉聚集在手中成火劍穿透對方，能使對方剎那間燒成焦炭。無為">
+        <header><h3>火遁‧天牢火劍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把火屬性査克拉聚集在手中成火劍穿透對方，能使對方剎那間燒成焦炭。</p>
+        <footer><span class="users">無為</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧爆風亂舞先由神威扭曲空間產生旋風，而後施展火遁，火焰藉由旋風快速延燒，且因神威產生的旋風鎖定目標，如地獄火焰吞噬敵人，寫輪眼與火遁的複合忍術。宇智波帶土">
+        <header><h3>火遁‧爆風亂舞</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">先由神威扭曲空間產生旋風，而後施展火遁，火焰藉由旋風快速延燒，且因神威產生的旋風鎖定目標，如地獄火焰吞噬敵人，寫輪眼與火遁的複合忍術。</p>
+        <footer><span class="users">宇智波帶土</span><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧蒼炎術吐出數個藍色火焰球攻擊對手。遊戲自創">
+        <header><h3>火遁‧蒼炎術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">吐出數個藍色火焰球攻擊對手。</p>
+        <footer><span class="users">遊戲自創</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="water" style="--el: #4aa8ff">
+      <h2>Water Release 水遁 <span class="count">77</span></h2>
+      <p class="blurb">形態變化多，擅長霧、浪等輔助。剋火，被土剋。</p>
+      <div class="grid">
+      <article class="card" data-seals="0" data-text="水遁‧泡沫從吹肥皂泡器具中吐出許多大型泡泡，再以彈指來將泡泡進行引爆。泡沫">
+        <header><h3>水遁‧泡沫</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從吹肥皂泡器具中吐出許多大型泡泡，再以彈指來將泡泡進行引爆。</p>
+        <footer><span class="users">泡沫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧泡膜壁吹出特大號的泡泡，包圍自己作防禦用。泡沫">
+        <header><h3>水遁‧泡膜壁</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">吹出特大號的泡泡，包圍自己作防禦用。</p>
+        <footer><span class="users">泡沫</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧酸頭泡從吹肥皂泡器具中吐出具酸性的泡泡。泡沫">
+        <header><h3>水遁‧酸頭泡</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從吹肥皂泡器具中吐出具酸性的泡泡。</p>
+        <footer><span class="users">泡沫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧起爆泡和水遁．泡沫不同，從吹肥皂泡器具中吐出具小規模爆炸的泡泡，不需彈指即可引爆。泡沫">
+        <header><h3>水遁‧起爆泡</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">和水遁．泡沫不同，從吹肥皂泡器具中吐出具小規模爆炸的泡泡，不需彈指即可引爆。</p>
+        <footer><span class="users">泡沫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧霧隱之術藏身在霧裏奇襲用的忍術，霧的濃厚藉由控制查克拉的多寡來改變。桃地再不斬、枇杷十藏 、照美冥">
+        <header><h3>水遁‧霧隱之術</h3><span class="rank r-D">D</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">藏身在霧裏奇襲用的忍術，霧的濃厚藉由控制查克拉的多寡來改變。</p>
+        <footer><span class="users">桃地再不斬、枇杷十藏 、照美冥</span><span class="tag main">主列表</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧水亂波吐出水波，將敵人沖走。彌彥">
+        <header><h3>水遁‧水亂波</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">辰</span><span class="seal">丑</span><span class="seal">卯</span></div>
+        
+        <p class="desc">吐出水波，將敵人沖走。</p>
+        <footer><span class="users">彌彥</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧泡沫亂波從口中吐出泡沫，將敵人沖走。畜生道的大龍蝦">
+        <header><h3>水遁‧泡沫亂波</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中吐出泡沫，將敵人沖走。</p>
+        <footer><span class="users">畜生道的大龍蝦</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧水牢利用查克拉製造水牢將對手困住的忍術，是常人100%不可能脫出的忍術，但曾被日向寧次破解，施術者需從手中不斷放出查克拉來維持水牢，一旦手離開術就會立刻破解。桃地再不斬、干柿鬼鮫">
+        <header><h3>水遁‧水牢</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">未</span><span class="seal">午</span><span class="seal">卯</span><span class="seal">未</span><span class="seal">午</span><span class="seal">卯</span><span class="seal">雙掌</span></div>
+        <p class="note">最後的「五指張開、雙手拇指和食指相抵」以雙手張開代替</p>
+        <p class="desc">利用查克拉製造水牢將對手困住的忍術，是常人100%不可能脫出的忍術，但曾被日向寧次破解，施術者需從手中不斷放出查克拉來維持水牢，一旦手離開術就會立刻破解。</p>
+        <footer><span class="users">桃地再不斬、干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水分身利用查克拉控制水進而製造分身的忍術，對此分身的攻擊都會被水化解。旗木卡卡西、桃地再不斬、干柿鬼鮫、枇杷十藏">
+        <header><h3>水遁‧水分身</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉控制水進而製造分身的忍術，對此分身的攻擊都會被水化解。</p>
+        <footer><span class="users">旗木卡卡西、桃地再不斬、干柿鬼鮫、枇杷十藏</span><span class="tag">檔案庫</span><span class="tag style">分身</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧鐵炮彈製造出水砲攻擊敵方的忍術。癩蝦蟆文太">
+        <header><h3>水遁‧鐵炮彈</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出水砲攻擊敵方的忍術。</p>
+        <footer><span class="users">癩蝦蟆文太</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧水陣壁操縱附近的水份來防禦對手的攻擊的忍術，缺點為正上方是其罩門所在。旗木卡卡西、千手扉間、懶、小助">
+        <header><h3>水遁‧水陣壁</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">巳</span><span class="seal">寅</span><span class="seal">巳</span><span class="seal">寅</span><span class="seal">巳</span></div>
+        
+        <p class="desc">操縱附近的水份來防禦對手的攻擊的忍術，缺點為正上方是其罩門所在。</p>
+        <footer><span class="users">旗木卡卡西、千手扉間、懶、小助</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水流鞭將水凝聚成可自由伸縮的鞭子。可搭配雷遁使出聯合攻擊。千手扉間、霧隱暗部">
+        <header><h3>水遁‧水流鞭</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將水凝聚成可自由伸縮的鞭子。可搭配雷遁使出聯合攻擊。</p>
+        <footer><span class="users">千手扉間、霧隱暗部</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧水龍彈利用查克拉將大量的水集中以驚人的氣勢攻擊對手的忍術，而此術的攻擊軌道就像龍一樣，此術將會大量消耗查克拉，其結印非常複雜。旗木卡卡西、桃地再不斬、鬼燈水月、千手扉間、宇智波鼬、照美冥">
+        <header><h3>水遁‧水龍彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">丑</span><span class="seal">申</span><span class="seal">卯</span><span class="seal">子</span><span class="seal">亥</span><span class="seal">酉</span><span class="seal">丑</span><span class="seal">午</span><span class="seal">酉</span><span class="seal">子</span><span class="seal">寅</span><span class="seal">戌</span><span class="seal">寅</span><span class="seal">巳</span><span class="seal">丑</span><span class="seal">未</span><span class="seal">巳</span><span class="seal">亥</span><span class="seal">未</span><span class="seal">子</span><span class="seal">申</span><span class="seal">酉</span><span class="seal">辰</span><span class="seal">酉</span><span class="seal">丑</span><span class="seal">午</span><span class="seal">未</span><span class="seal">寅</span><span class="seal">巳</span><span class="seal">子</span><span class="seal">申</span><span class="seal">卯</span><span class="seal">亥</span><span class="seal">辰</span><span class="seal">未</span><span class="seal">子</span><span class="seal">丑</span><span class="seal">申</span><span class="seal">酉</span><span class="seal">子</span><span class="seal">亥</span><span class="seal">酉</span></div>
+        
+        <p class="desc">利用查克拉將大量的水集中以驚人的氣勢攻擊對手的忍術，而此術的攻擊軌道就像龍一樣，此術將會大量消耗查克拉，其結印非常複雜。</p>
+        <footer><span class="users">旗木卡卡西、桃地再不斬、鬼燈水月、千手扉間、宇智波鼬、照美冥</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水鮫彈利用查克拉將水製成鯊魚的形狀進而攻擊的忍術。旗木卡卡西、干柿鬼鮫">
+        <header><h3>水遁‧水鮫彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉將水製成鯊魚的形狀進而攻擊的忍術。</p>
+        <footer><span class="users">旗木卡卡西、干柿鬼鮫</span><span class="tag main">主列表</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧大鮫彈水遁．水鮫彈的升級版，破壞力更大。能吸收查克拉，遇強越強。干柿鬼鮫">
+        <header><h3>水遁‧大鮫彈</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水遁．水鮫彈的升級版，破壞力更大。能吸收查克拉，遇強越強。</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧五食鮫從手指放出查克拉將水製成五隻鯊魚攻擊敵人，此忍術威力強大，干柿鬼鮫">
+        <header><h3>水遁‧五食鮫</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從手指放出查克拉將水製成五隻鯊魚攻擊敵人，此忍術威力強大，</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧千食鮫水遁·五食鮫的超級強化版！在水中召喚出無數鯊魚撕咬對手。干柿鬼鮫">
+        <header><h3>水遁‧千食鮫</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水遁·五食鮫的超級強化版！在水中召喚出無數鯊魚撕咬對手。</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水牢鮫葬使用水牢困住對手並放出數隻鯊魚啃殺。遊戲自創干柿鬼鮫">
+        <header><h3>水遁‧水牢鮫葬</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">使用水牢困住對手並放出數隻鯊魚啃殺。</p>
+        <footer><span class="users">遊戲自創干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水牙彈出其不意攻擊敵方腳部。宇智波鼬">
+        <header><h3>水遁‧水牙彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">出其不意攻擊敵方腳部。</p>
+        <footer><span class="users">宇智波鼬</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧瀧壺利用查克拉製造瀑布千手扉間、大和">
+        <header><h3>水遁‧瀧壺</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉製造瀑布</p>
+        <footer><span class="users">千手扉間、大和</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧爆水衝波一口氣吐出大量的水，需要龐大查克拉干柿鬼鮫">
+        <header><h3>水遁‧爆水衝波</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">一口氣吐出大量的水，需要龐大查克拉</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧大爆水衝波水遁‧爆水沖波的昇級版，大量吐出來的水會形成圓形，並以施術者為中心移動。干柿鬼鮫">
+        <header><h3>水遁‧大爆水衝波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水遁‧爆水沖波的昇級版，大量吐出來的水會形成圓形，並以施術者為中心移動。</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水牢鮫舞先由鬼鮫使出「大爆水衝波」困住敵人，然後鬼鮫與大刀鮫肌合體形成魚人模式向敵人發動進攻。魚人模式下的鬼鮫可以用腮呼吸，可以通過査克拉來感知敵人的方位，敵人只要與鬼鮫近身接觸就會被吸取査克拉，直至被鬼鮫將査克拉吸盡。干柿鬼鮫">
+        <header><h3>水遁‧水牢鮫舞</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">先由鬼鮫使出「大爆水衝波」困住敵人，然後鬼鮫與大刀鮫肌合體形成魚人模式向敵人發動進攻。魚人模式下的鬼鮫可以用腮呼吸，可以通過査克拉來感知敵人的方位，敵人只要與鬼鮫近身接觸就會被吸取査克拉，直至被鬼鮫將査克拉吸盡。</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧瀑布術在沒有水的地方製造瀑布。大和">
+        <header><h3>水遁‧瀑布術</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在沒有水的地方製造瀑布。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水波手利用手放出數道水流。大和">
+        <header><h3>水遁‧水波手</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用手放出數道水流。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧破奔流製造出大量水流衝擊對手。大和">
+        <header><h3>水遁‧破奔流</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出大量水流衝擊對手。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧千殺水翔將周圍的水分變為無數根的針進而攻擊的忍術，向指定方面攻擊之後所有的水針都將會往目標地攻擊，施術者也要注意距離，否則也會被誤傷，能夠單手結印為其特點。白">
+        <header><h3>水遁‧千殺水翔</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將周圍的水分變為無數根的針進而攻擊的忍術，向指定方面攻擊之後所有的水針都將會往目標地攻擊，施術者也要注意距離，否則也會被誤傷，能夠單手結印為其特點。</p>
+        <footer><span class="users">白</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水天包襲類似水遁·水牢術，但是範圍更廣。千手扉間">
+        <header><h3>水遁‧水天包襲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">類似水遁·水牢術，但是範圍更廣。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧大瀑布利用查克拉將大量的水捲上數十公尺的高空，像瀑布一樣將對手捲入其中的忍術，此忍術的威力可以媲美自然災害，屬於相當危險的忍術，會消耗大量的查克拉。千手扉間、桃地再不斬、旗木卡卡西、大和、藥師兜、長十郎">
+        <header><h3>水遁‧大瀑布</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">丑</span><span class="seal">申</span><span class="seal">卯</span><span class="seal">子</span><span class="seal">亥</span><span class="seal">酉</span><span class="seal">丑</span><span class="seal">午</span></div>
+        
+        <p class="desc">利用查克拉將大量的水捲上數十公尺的高空，像瀑布一樣將對手捲入其中的忍術，此忍術的威力可以媲美自然災害，屬於相當危險的忍術，會消耗大量的查克拉。</p>
+        <footer><span class="users">千手扉間、桃地再不斬、旗木卡卡西、大和、藥師兜、長十郎</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水幕帳此術發動的水規模不大。在動畫第305集中角都為了防禦鹿丸的起爆符時所使用的水遁忍術。角都">
+        <header><h3>水遁‧水幕帳</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">此術發動的水規模不大。在動畫第305集中角都為了防禦鹿丸的起爆符時所使用的水遁忍術。</p>
+        <footer><span class="users">角都</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水飴拿原將因混入查克拉而變得黏度極高的水大範圍噴出。不慎進入該範圍的敵人將無法移動，如果使查克拉在腳底流動的話就能自由移動，可以有效地縮小敵人的行動範圍。神月出雲">
+        <header><h3>水遁‧水飴拿原</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將因混入查克拉而變得黏度極高的水大範圍噴出。不慎進入該範圍的敵人將無法移動，如果使查克拉在腳底流動的話就能自由移動，可以有效地縮小敵人的行動範圍。</p>
+        <footer><span class="users">神月出雲</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水化術讓肉體自由液化的忍術。鬼燈水月">
+        <header><h3>水遁‧水化術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">讓肉體自由液化的忍術。</p>
+        <footer><span class="users">鬼燈水月</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧豪水腕水遁．水化術的應用，將身體的水分集中至手臂，以讓手部肌肉膨脹並強化。鬼燈水月、千手扉間">
+        <header><h3>水遁‧豪水腕</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水遁．水化術的應用，將身體的水分集中至手臂，以讓手部肌肉膨脹並強化。</p>
+        <footer><span class="users">鬼燈水月、千手扉間</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水上切把查克拉集中在某一部位並將它變成水，滴到地面後施術者周圍的土地被液化，從而達到高速移動（類似溜冰）和把水加壓成刃攻擊敵人。《鳴人之死》裡四人組的術。">
+        <header><h3>水遁‧水上切</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把查克拉集中在某一部位並將它變成水，滴到地面後施術者周圍的土地被液化，從而達到高速移動（類似溜冰）和把水加壓成刃攻擊敵人。</p>
+        <footer><span class="users">《鳴人之死》裡四人組的術。</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水龍鞭把水集中在一處，再向四處射出攻擊敵人。《鳴人之死》裡四人組的術。">
+        <header><h3>水遁‧水龍鞭</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把水集中在一處，再向四處射出攻擊敵人。</p>
+        <footer><span class="users">《鳴人之死》裡四人組的術。</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水襲剛流豪雨把水集中並把它變成怪物攻擊目標。《鳴人之死》裡四人組的術。">
+        <header><h3>水遁‧水襲剛流豪雨</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把水集中並把它變成怪物攻擊目標。</p>
+        <footer><span class="users">《鳴人之死》裡四人組的術。</span><span class="tag">檔案庫</span><span class="tag style">雨</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水替身液化身體躲避攻擊。《鳴人之死》裡四人組的術。">
+        <header><h3>水遁‧水替身</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">液化身體躲避攻擊。</p>
+        <footer><span class="users">《鳴人之死》裡四人組的術。</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧邪之口把水集中成口的形狀，向敵人攻擊。不風">
+        <header><h3>水遁‧邪之口</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把水集中成口的形狀，向敵人攻擊。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧波亂萬蒸將自己的查克拉化作滾滾激流向敵人進攻不風">
+        <header><h3>水遁‧波亂萬蒸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將自己的查克拉化作滾滾激流向敵人進攻</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧黑雨在該範圍下起黑色的雨，黑雨其實是油，能配合火遁術的攻擊。五月雨">
+        <header><h3>水遁‧黑雨</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在該範圍下起黑色的雨，黑雨其實是油，能配合火遁術的攻擊。</p>
+        <footer><span class="users">五月雨</span><span class="tag">檔案庫</span><span class="tag style">雨</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水翔雨召集大量的水形成大漩渦，進入漩渦的人淹死。">
+        <header><h3>水遁‧水翔雨</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">召集大量的水形成大漩渦，進入漩渦的人淹死。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水利刃從口中噴出急速的超高壓細水柱攻擊對手，類似二代火影的水斷波。在與培因戰鬥中，使用此招殺死了培因的隱身變色龍通靈獸，威力極強，殺傷力極高，十分血腥。深作仙人">
+        <header><h3>水遁‧水利刃</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中噴出急速的超高壓細水柱攻擊對手，類似二代火影的水斷波。在與培因戰鬥中，使用此招殺死了培因的隱身變色龍通靈獸，威力極強，殺傷力極高，十分血腥。</p>
+        <footer><span class="users">深作仙人</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="水遁‧雲江水沖爆喚大量的水攻擊敵人。">
+        <header><h3>水遁‧雲江水沖爆</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="seal">戌</span><span class="seal">寅</span><span class="seal">亥</span><span class="seal">酉</span><span class="seal">丑</span><span class="seal">寅</span><span class="seal">巳</span></div>
+        
+        <p class="desc">喚大量的水攻擊敵人。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧蒸危暴威無限爆破忍術，可以一瞬間暴破，只需要利用分身，本身不需要參與戰鬥，利用自己的能力製造出的分身，看起來外面是一個小孩的模樣，裡麵包襄著油和水，可以一下使分身體內加熱蒸發，然後瞬間爆炸，在短時間內又可以變回原來的姿態，又可以瞬間爆炸，同時可以利用分身戰鬥，分身浮現在空中行動，分身速度極快，通過快速的移動發熱使內部的水蒸發，又可以爆炸，說他是無限暴破一點都不為過。第二代水影鬼燈幻月">
+        <header><h3>水遁‧蒸危暴威</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">無限爆破忍術，可以一瞬間暴破，只需要利用分身，本身不需要參與戰鬥，利用自己的能力製造出的分身，看起來外面是一個小孩的模樣，裡麵包襄著油和水，可以一下使分身體內加熱蒸發，然後瞬間爆炸，在短時間內又可以變回原來的姿態，又可以瞬間爆炸，同時可以利用分身戰鬥，分身浮現在空中行動，分身速度極快，通過快速的移動發熱使內部的水蒸發，又可以爆炸，說他是無限暴破一點都不為過。</p>
+        <footer><span class="users">第二代水影鬼燈幻月</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水喇叭從口中吐出喇叭般的水流衝擊波，岩隱村忍者黑土曾用來攻擊藥師兜。黑土">
+        <header><h3>水遁‧水喇叭</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中吐出喇叭般的水流衝擊波，岩隱村忍者黑土曾用來攻擊藥師兜。</p>
+        <footer><span class="users">黑土</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水鐵砲鬼燈一族特有的術，為「水化」的應用形，從食指射出一發超壓縮水彈。第二代水影鬼燈幻月">
+        <header><h3>水遁‧水鐵砲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">鬼燈一族特有的術，為「水化」的應用形，從食指射出一發超壓縮水彈。</p>
+        <footer><span class="users">第二代水影鬼燈幻月</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水鏡術製造出水鏡，鏡中映照出和對手一樣的人形，並且擁有與本人相同的力量。櫓">
+        <header><h3>水遁‧水鏡術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出水鏡，鏡中映照出和對手一樣的人形，並且擁有與本人相同的力量。</p>
+        <footer><span class="users">櫓</span><span class="tag">檔案庫</span><span class="tag style">分身</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧步槍水在劇場版血獄中用此術幫助龍舌滅火。麻呂伊">
+        <header><h3>水遁‧步槍水</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在劇場版血獄中用此術幫助龍舌滅火。</p>
+        <footer><span class="users">麻呂伊</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水風船用油製造出很多泡沫攻擊敵人。第二代水影鬼燈幻月">
+        <header><h3>水遁‧水風船</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">用油製造出很多泡沫攻擊敵人。</p>
+        <footer><span class="users">第二代水影鬼燈幻月</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水彈噴出大量的水攻擊敵人。霧忍者村的忍者">
+        <header><h3>水遁‧水彈</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">噴出大量的水攻擊敵人。</p>
+        <footer><span class="users">霧忍者村的忍者</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水陣柱放出（吐出）一道豎起水牆來保護自己或其他目標。可以是一排直線的水壁，也可以是圓筒形的水圍牆，按實際作戰情況發動。照美冥">
+        <header><h3>水遁‧水陣柱</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">放出（吐出）一道豎起水牆來保護自己或其他目標。可以是一排直線的水壁，也可以是圓筒形的水圍牆，按實際作戰情況發動。</p>
+        <footer><span class="users">照美冥</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧雨陣將水遁查克拉聚集在空中發射出去，速度如子彈一般，威力很強，從天而降的水炮瀑布向四處發射並貫穿攻擊敵人，攻擊範圍會應查克拉量而改變，亦是類似於暴雨的術。千手扉間">
+        <header><h3>水遁‧雨陣</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將水遁查克拉聚集在空中發射出去，速度如子彈一般，威力很強，從天而降的水炮瀑布向四處發射並貫穿攻擊敵人，攻擊範圍會應查克拉量而改變，亦是類似於暴雨的術。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水斷波從口中猛烈噴出急速的超高壓細水柱並攻擊敵人，威力極強，殺傷力極高，如同利刃一般，其威力和水壓都極其強悍。按實際作戰情況發動，攻擊範圍會應查克拉量而改變。是一種攻擊距離遠、範圍廣；並且威力強勁的水遁忍術。千手扉間">
+        <header><h3>水遁‧水斷波</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從口中猛烈噴出急速的超高壓細水柱並攻擊敵人，威力極強，殺傷力極高，如同利刃一般，其威力和水壓都極其強悍。按實際作戰情況發動，攻擊範圍會應查克拉量而改變。是一種攻擊距離遠、範圍廣；並且威力強勁的水遁忍術。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧硬渦水刃在手中製造水漩渦在手中製造水旋渦並把形態濃縮成水標槍，用力投去，一接觸目標就形成巨大的水龍捲，威力巨大又華麗厲害，攻擊範圍會應查克拉量而改變。（PS2火影忍者木葉英雄3原創招式）千手扉間">
+        <header><h3>水遁‧硬渦水刃</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在手中製造水漩渦在手中製造水旋渦並把形態濃縮成水標槍，用力投去，一接觸目標就形成巨大的水龍捲，威力巨大又華麗厲害，攻擊範圍會應查克拉量而改變。</p>
+        <footer><span class="users">（PS2火影忍者木葉英雄3原創招式）千手扉間</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水龍咬爆從敵人下方製造一攤尖銳的岩石狀水流並將其擊飛致上空，以查克拉在地上製造一個巨大的水漩渦並擴散，水漩渦擴散的同時，從中心連續發射出無數上升的水流急速衝擊敵人，以此進行高速遠程攻擊。速度十分迅速，上升對的水流會聚集成巨大的水龍向下造成致命一擊，瞬間便可將敵人吞噬掉，威力極強，殺傷力極高，按實際作戰情況發動，攻擊範圍會應查克拉量而改變。《究極風暴》原創招式。 千手扉間">
+        <header><h3>水遁‧水龍咬爆</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從敵人下方製造一攤尖銳的岩石狀水流並將其擊飛致上空，以查克拉在地上製造一個巨大的水漩渦並擴散，水漩渦擴散的同時，從中心連續發射出無數上升的水流急速衝擊敵人，以此進行高速遠程攻擊。速度十分迅速，上升對的水流會聚集成巨大的水龍向下造成致命一擊，瞬間便可將敵人吞噬掉，威力極強，殺傷力極高，按實際作戰情況發動，攻擊範圍會應查克拉量而改變。</p>
+        <footer><span class="users">《究極風暴》原創招式。 千手扉間</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水牆將水遁查克拉聚集在手上，發射出一道豎起水牆來保護自己或其他目標，可以是一排直線的水壁，也可以是圓筒形的水圍牆，按實際作戰情況發動，攻擊範圍會應查克拉量而改變。（PS3火影忍者終極風暴世代）原創招式千手扉間">
+        <header><h3>水遁‧水牆</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將水遁查克拉聚集在手上，發射出一道豎起水牆來保護自己或其他目標，可以是一排直線的水壁，也可以是圓筒形的水圍牆，按實際作戰情況發動，攻擊範圍會應查克拉量而改變。</p>
+        <footer><span class="users">（PS3火影忍者終極風暴世代）原創招式千手扉間</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水連彈如同一碰就飛彈而出的原仙花種子一樣，從扉間手中發射出無數的水炮向四面八方散開，襲擊敵人！而且所有水炮都是由扉間查克拉控制著，要悉數避開並不是容易。除了極富視覺效果之外，威力也很驚人。攻擊範圍會應查克拉量而改變。遊戲《究極風暴3》招式。千手扉間">
+        <header><h3>水遁‧水連彈</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">如同一碰就飛彈而出的原仙花種子一樣，從扉間手中發射出無數的水炮向四面八方散開，襲擊敵人！而且所有水炮都是由扉間查克拉控制著，要悉數避開並不是容易。除了極富視覺效果之外，威力也很驚人。攻擊範圍會應查克拉量而改變。</p>
+        <footer><span class="users">遊戲《究極風暴3》招式。千手扉間</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧瞬水水環境中使用的瞬身術，可瞬間出現在水域的各個位置與水面滑行。千手扉間">
+        <header><h3>水遁‧瞬水</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水環境中使用的瞬身術，可瞬間出現在水域的各個位置與水面滑行。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水刃斬將敵人拋至上空再打至地面，最後以苦無配合水遁斬殺敵人。《究極風暴3》招式。千手扉間">
+        <header><h3>水遁‧水刃斬</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將敵人拋至上空再打至地面，最後以苦無配合水遁斬殺敵人。</p>
+        <footer><span class="users">《究極風暴3》招式。千手扉間</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧天泣這種術就如同從萬里無雲的時空中降下的雨一樣，是攻擊時出乎意料之外的水針！從口中高速噴出的水針將會命中敵人的要害。千手扉間">
+        <header><h3>水遁‧天泣</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">這種術就如同從萬里無雲的時空中降下的雨一樣，是攻擊時出乎意料之外的水針！從口中高速噴出的水針將會命中敵人的要害。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水龍捲水環境中會使水面出現水旋渦，可將敵人吸入旋渦中。劍美澄">
+        <header><h3>水遁‧水龍捲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水環境中會使水面出現水旋渦，可將敵人吸入旋渦中。</p>
+        <footer><span class="users">劍美澄</span><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧雨霰水會將呈現許多泡泡，像下雨與霰彈槍一樣攻擊敵人。千乃">
+        <header><h3>水遁‧雨霰</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水會將呈現許多泡泡，像下雨與霰彈槍一樣攻擊敵人。</p>
+        <footer><span class="users">千乃</span><span class="tag">檔案庫</span><span class="tag style">雨</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧怨雨會下雨成水，吸取對方的查克拉。雨忍">
+        <header><h3>水遁‧怨雨</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">會下雨成水，吸取對方的查克拉。</p>
+        <footer><span class="users">雨忍</span><span class="tag">檔案庫</span><span class="tag style">雨</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁幻術‧霧幻魔牢螺貝王外殼打開飄雪，中術者身體會如同被雪覆蓋般無法動彈。韓蛇蜘">
+        <header><h3>水遁幻術‧霧幻魔牢</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">螺貝王外殼打開飄雪，中術者身體會如同被雪覆蓋般無法動彈。</p>
+        <footer><span class="users">韓蛇蜘</span><span class="tag">檔案庫</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧霧雨隱身會下雨成霧，跟一班的霧隱身之術是差不多的忍術。睡蓮">
+        <header><h3>水遁‧霧雨隱身</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">會下雨成霧，跟一班的霧隱身之術是差不多的忍術。</p>
+        <footer><span class="users">睡蓮</span><span class="tag">檔案庫</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="醫療水遁‧水蚊醫療用水遁忍術。雨乃">
+        <header><h3>醫療水遁‧水蚊</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">醫療用水遁忍術。</p>
+        <footer><span class="users">雨乃</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="醫療水遁‧水螳螂水會以螳螂手的型態，依附在施術者手上。雨乃">
+        <header><h3>醫療水遁‧水螳螂</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水會以螳螂手的型態，依附在施術者手上。</p>
+        <footer><span class="users">雨乃</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="醫療水遁‧水海月醫療用水遁忍術。雨乃">
+        <header><h3>醫療水遁‧水海月</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">醫療用水遁忍術。</p>
+        <footer><span class="users">雨乃</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧王琉華木葉科學班開發的科學忍具,所收容的水遁忍術。旋渦慕留人">
+        <header><h3>水遁‧王琉華</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">木葉科學班開發的科學忍具,所收容的水遁忍術。</p>
+        <footer><span class="users">旋渦慕留人</span><span class="tag">檔案庫</span><span class="tag style">環繞的球</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水鍊水會像鐵鍊一樣的型態攻擊。屍澄真">
+        <header><h3>水遁‧水鍊</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水會像鐵鍊一樣的型態攻擊。</p>
+        <footer><span class="users">屍澄真</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水靈波跟水泡彈相似的水遁忍術。筧堇">
+        <header><h3>水遁‧水靈波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">跟水泡彈相似的水遁忍術。</p>
+        <footer><span class="users">筧堇</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧雷鞭迅跟水龍鞭搭配的雷遁忍術。冰雨。">
+        <header><h3>水遁‧雷鞭迅</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">跟水龍鞭搭配的雷遁忍術。</p>
+        <footer><span class="users">冰雨。</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水陣出陣將水向上噴，用於救火的水遁忍術。木葉忍者。">
+        <header><h3>水遁‧水陣出陣</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將水向上噴，用於救火的水遁忍術。</p>
+        <footer><span class="users">木葉忍者。</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水鐵砲二型水鐵砲的強化版，必須近距離使用。鬼燈水月。">
+        <header><h3>水遁‧水鐵砲二型</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水鐵砲的強化版，必須近距離使用。</p>
+        <footer><span class="users">鬼燈水月。</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧雨刺鮫水會形成小型的鮫鯊雨，然後咬殺敵人。干柿鬼鮫">
+        <header><h3>水遁‧雨刺鮫</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">水會形成小型的鮫鯊雨，然後咬殺敵人。</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">雨</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水衝波形成強大的水衝擊。千手扉間">
+        <header><h3>水遁‧水衝波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">形成強大的水衝擊。</p>
+        <footer><span class="users">千手扉間</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="水遁‧水流陣壁使用大量的水流壁的防禦忍術。忍者聯軍。">
+        <header><h3>水遁‧水流陣壁</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">使用大量的水流壁的防禦忍術。</p>
+        <footer><span class="users">忍者聯軍。</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="wind" style="--el: #4fc79f">
+      <h2>Wind Release 風遁 <span class="count">31</span></h2>
+      <p class="blurb">像刀刃一樣切裂萬物，近中距離攻擊力最強。剋雷，被火剋。</p>
+      <div class="grid">
+      <article class="card" data-seals="0" data-text="風遁‧斬空波利用強大的空氣壓來攻擊對手的忍術，輕鬆將對手的手裏劍擊飛，甚至可以將遠處的對手吹飛。薩克·鐙">
+        <header><h3>風遁‧斬空波</h3><span class="rank r-D">D</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用強大的空氣壓來攻擊對手的忍術，輕鬆將對手的手裏劍擊飛，甚至可以將遠處的對手吹飛。</p>
+        <footer><span class="users">薩克·鐙</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧斬空極波利用空氣壓和超音波將對手一網打盡的絕技，馬上將地面掀起，此術需要消耗大量的查克拉。薩克·鐙">
+        <header><h3>風遁‧斬空極波</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用空氣壓和超音波將對手一網打盡的絕技，馬上將地面掀起，此術需要消耗大量的查克拉。</p>
+        <footer><span class="users">薩克·鐙</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧風之刃利用查克拉操縱風壓形成利刃，將對手撕裂。葉鬼">
+        <header><h3>風遁‧風之刃</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉操縱風壓形成利刃，將對手撕裂。</p>
+        <footer><span class="users">葉鬼</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧鐮鼬利用扇子製造大量風壓攻擊對手的忍術，被最大風壓擊中整個人幾乎會散掉。 巳月在慕留人傳中與班長筧堇對戰時以手臂使出。手鞠、巳月">
+        <header><h3>風遁‧鐮鼬</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">辰</span><span class="seal">酉</span></div>
+        
+        <p class="desc">利用扇子製造大量風壓攻擊對手的忍術，被最大風壓擊中整個人幾乎會散掉。 巳月在慕留人傳中與班長筧堇對戰時以手臂使出。</p>
+        <footer><span class="users">手鞠、巳月</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧大鐮鼬利用扇子產生極大量風壓攻擊對手，威力極大。手鞠">
+        <header><h3>風遁‧大鐮鼬</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用扇子產生極大量風壓攻擊對手，威力極大。</p>
+        <footer><span class="users">手鞠</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧掛網數人利用扇子產生極大量風壓形成網狀大規模攻擊對手。手鞠+忍界大戰風遁忍者">
+        <header><h3>風遁‧掛網</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">數人利用扇子產生極大量風壓形成網狀大規模攻擊對手。</p>
+        <footer><span class="users">手鞠+忍界大戰風遁忍者</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧突破利用查克拉操縱風，吐出強風攻擊的忍術。巳月">
+        <header><h3>風遁‧突破</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">戌</span><span class="seal">午</span><span class="seal">酉</span></div>
+        
+        <p class="desc">利用查克拉操縱風，吐出強風攻擊的忍術。</p>
+        <footer><span class="users">巳月</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧大突破利用查克拉操縱風，吐出暴風攻擊的忍術。大蛇丸">
+        <header><h3>風遁‧大突破</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">卯</span></div>
+        
+        <p class="desc">利用查克拉操縱風，吐出暴風攻擊的忍術。</p>
+        <footer><span class="users">大蛇丸</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧無限砂塵大突破利用查克拉操縱風，凝聚生成砂嵐的忍術。我愛羅">
+        <header><h3>風遁‧無限砂塵大突破</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉操縱風，凝聚生成砂嵐的忍術。</p>
+        <footer><span class="users">我愛羅</span><span class="tag">檔案庫</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧練空彈吸入大量的空氣，吐出攻擊的忍術，因為內含大量的查克拉，產生極大的壓力，屬於威力極大的招式。守鶴">
+        <header><h3>風遁‧練空彈</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">吸入大量的空氣，吐出攻擊的忍術，因為內含大量的查克拉，產生極大的壓力，屬於威力極大的招式。</p>
+        <footer><span class="users">守鶴</span><span class="tag">檔案庫</span><span class="tag style">空氣彈</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧壓害利用強風將一切毀滅，威力就像天災一般。角都">
+        <header><h3>風遁‧壓害</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用強風將一切毀滅，威力就像天災一般。</p>
+        <footer><span class="users">角都</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧風切製造出利刃般旋風攻擊敵人。木葉暗部、四天象人">
+        <header><h3>風遁‧風切</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出利刃般旋風攻擊敵人。</p>
+        <footer><span class="users">木葉暗部、四天象人</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧真空玉是段藏所使用，對付剛用完須佐能乎和天照的佐助。段藏">
+        <header><h3>風遁‧真空玉</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">卯</span><span class="seal">戌</span></div>
+        
+        <p class="desc">是段藏所使用，對付剛用完須佐能乎和天照的佐助。</p>
+        <footer><span class="users">段藏</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧真空波段藏使用這招對付佐助和他的新召喚獸鷹。吐出加壓過的風，像子彈一樣攻擊敵人。段藏">
+        <header><h3>風遁‧真空波</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">卯</span><span class="seal">戌</span></div>
+        
+        <p class="desc">段藏使用這招對付佐助和他的新召喚獸鷹。吐出加壓過的風，像子彈一樣攻擊敵人。</p>
+        <footer><span class="users">段藏</span><span class="tag">檔案庫</span><span class="tag style">空氣彈</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧真空大玉是段藏所使用，真空玉的加強版。段藏">
+        <header><h3>風遁‧真空大玉</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">戌</span></div>
+        <p class="note">寅變化印以寅印代替</p>
+        <p class="desc">是段藏所使用，真空玉的加強版。</p>
+        <footer><span class="users">段藏</span><span class="tag">檔案庫</span><span class="tag style">空氣彈</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧真空連波一次放出多個真空波。段藏">
+        <header><h3>風遁‧真空連波</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">巳</span><span class="seal">午</span><span class="seal">戌</span></div>
+        
+        <p class="desc">一次放出多個真空波。</p>
+        <footer><span class="users">段藏</span><span class="tag">檔案庫</span><span class="tag style">空氣彈</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧烈風掌將查克拉變為烈風，能加速手裡劍等武器的飛行速度。長門、空、漩渦慕留人">
+        <header><h3>風遁‧烈風掌</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">未</span><span class="seal">亥</span><span class="seal">午</span><span class="seal">酉</span><span class="seal">合掌</span></div>
+        <p class="note">最後的雙手合掌以合掌印代替</p>
+        <p class="desc">將查克拉變為烈風，能加速手裡劍等武器的飛行速度。</p>
+        <footer><span class="users">長門、空、漩渦慕留人</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧獸波掌「守護忍十二士」和馬的兒子．空所使用的風遁切割忍術。空">
+        <header><h3>風遁‧獸波掌</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">「守護忍十二士」和馬的兒子．空所使用的風遁切割忍術。</p>
+        <footer><span class="users">空</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧獸波烈風掌「守護忍十二士」和馬的兒子．空所使用的風遁忍術，由獸波掌和烈風掌所結合的忍術。空">
+        <header><h3>風遁‧獸波烈風掌</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">「守護忍十二士」和馬的兒子．空所使用的風遁忍術，由獸波掌和烈風掌所結合的忍術。</p>
+        <footer><span class="users">空</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧風塵烈波大蛇丸">
+        <header><h3>風遁‧風塵烈波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">（維基百科未記載說明）</p>
+        <footer><span class="users">大蛇丸</span><span class="tag">檔案庫</span><span class="tag style">霧</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧花散舞先前方釋放小型龍捲風，風中夾雜著花瓣，範圍廣，威力一般。不風">
+        <header><h3>風遁‧花散舞</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">先前方釋放小型龍捲風，風中夾雜著花瓣，範圍廣，威力一般。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧神風在疾風傳劇場中，是追擊巫女紫苑的四人組所使用的，利用查克拉操縱風球。追擊巫女紫苑的四人組">
+        <header><h3>風遁‧神風</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在疾風傳劇場中，是追擊巫女紫苑的四人組所使用的，利用查克拉操縱風球。</p>
+        <footer><span class="users">追擊巫女紫苑的四人組</span><span class="tag">檔案庫</span><span class="tag style">環繞的球</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧翠嵐烈風操縱自己的忍具進行攻擊的忍術，把忍具旋轉進行切割。阿斯瑪">
+        <header><h3>風遁‧翠嵐烈風</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">操縱自己的忍具進行攻擊的忍術，把忍具旋轉進行切割。</p>
+        <footer><span class="users">阿斯瑪</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧旋風刃是第四代風影自創忍術，將周圍的空氣凝結在手上旋轉而成，形成無形的利刃，其效果十分驚人。第四代風影">
+        <header><h3>風遁‧旋風刃</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">是第四代風影自創忍術，將周圍的空氣凝結在手上旋轉而成，形成無形的利刃，其效果十分驚人。</p>
+        <footer><span class="users">第四代風影</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧蝦蟆鐵砲「三尾出現之篇」自來也親自傳授鳴人的術。以鳴人風屬性查克拉和蝦蟆龍的鐵砲彈組合出來的同步忍術，威力強大到足以摧毀堅固的晶遁結界。施術者的查克拉節奏必須一致，才能發揮術的最大效果。漩渦鳴人與蝦蟆龍">
+        <header><h3>風遁‧蝦蟆鐵砲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">「三尾出現之篇」自來也親自傳授鳴人的術。以鳴人風屬性查克拉和蝦蟆龍的鐵砲彈組合出來的同步忍術，威力強大到足以摧毀堅固的晶遁結界。施術者的查克拉節奏必須一致，才能發揮術的最大效果。</p>
+        <footer><span class="users">漩渦鳴人與蝦蟆龍</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧蝦蟆油炎彈「三尾出現之篇」鳴人與三尾作戰時自創的同步忍術。利用鳴人的風屬性查克拉配合蝦蟆龍噴出來的油，助長蝦蟆吉火遁忍術的火勢，將目標燒成灰燼。施術者的查克拉節奏必須一致，才能發揮術的最大效果。漩渦鳴人與蝦蟆吉">
+        <header><h3>風遁‧蝦蟆油炎彈</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">「三尾出現之篇」鳴人與三尾作戰時自創的同步忍術。利用鳴人的風屬性查克拉配合蝦蟆龍噴出來的油，助長蝦蟆吉火遁忍術的火勢，將目標燒成灰燼。施術者的查克拉節奏必須一致，才能發揮術的最大效果。</p>
+        <footer><span class="users">漩渦鳴人與蝦蟆吉</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧旋風拳將風遁查克拉聚集在手中，然後打出的忍術。阿斯瑪、猿飛未來">
+        <header><h3>風遁‧旋風拳</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將風遁查克拉聚集在手中，然後打出的忍術。</p>
+        <footer><span class="users">阿斯瑪、猿飛未來</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧氣流亂舞「忍界大戰篇」使空氣流動的忍術。砂隱村忍者們">
+        <header><h3>風遁‧氣流亂舞</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">「忍界大戰篇」使空氣流動的忍術。</p>
+        <footer><span class="users">砂隱村忍者們</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧台風一過製造出大規模的空氣流動，第四代水影曾經用他來吹走濃霧。第四代水影">
+        <header><h3>風遁‧台風一過</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出大規模的空氣流動，第四代水影曾經用他來吹走濃霧。</p>
+        <footer><span class="users">第四代水影</span><span class="tag">檔案庫</span><span class="tag style">強風</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧空砂防壁製造出大範圍的砂壁，作為大規模的防禦型忍術。我愛羅">
+        <header><h3>風遁‧空砂防壁</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出大範圍的砂壁，作為大規模的防禦型忍術。</p>
+        <footer><span class="users">我愛羅</span><span class="tag">檔案庫</span><span class="tag style">岩牆</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="風遁‧風塵之術吐出一道集中的風塵波進行攻擊。阿斯瑪">
+        <header><h3>風遁‧風塵之術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="seal">午</span><span class="seal">申</span><span class="seal">酉</span></div>
+        
+        <p class="desc">吐出一道集中的風塵波進行攻擊。</p>
+        <footer><span class="users">阿斯瑪</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="earth" style="--el: #c99a5b">
+      <h2>Earth Release 土遁 <span class="count">48</span></h2>
+      <p class="blurb">改變物質的硬度或成分。剋水，被雷剋。</p>
+      <div class="grid">
+      <article class="card" data-seals="0" data-text="土遁‧岩隱匿藏於岩石的隱遁術。岩忍、上水流一族、不風">
+        <header><h3>土遁‧岩隱</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">匿藏於岩石的隱遁術。</p>
+        <footer><span class="users">岩忍、上水流一族、不風</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧岩分身受到致命傷才會消失，且可能有機會用泥巴封印對手的動作。雲忍">
+        <header><h3>土遁‧岩分身</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">受到致命傷才會消失，且可能有機會用泥巴封印對手的動作。</p>
+        <footer><span class="users">雲忍</span><span class="tag">檔案庫</span><span class="tag style">分身</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土替身泥土化身體躲避攻擊。大蛇丸">
+        <header><h3>土遁‧土替身</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">泥土化身體躲避攻擊。</p>
+        <footer><span class="users">大蛇丸</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土流槍從敵人下方的土地上製造尖銳的岩石攻擊敵人。大和">
+        <header><h3>土遁‧土流槍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從敵人下方的土地上製造尖銳的岩石攻擊敵人。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土柱爆從地面上爆出一條的直線，一直延伸到目標那裡之後，再爆炸一次，這是屬於追蹤型的土遁。岩忍">
+        <header><h3>土遁‧土柱爆</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從地面上爆出一條的直線，一直延伸到目標那裡之後，再爆炸一次，這是屬於追蹤型的土遁。</p>
+        <footer><span class="users">岩忍</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧裂土轉針由一大多堅硬的石塊所組成像針般的姿態，可依施術者的意思自由的移動。雲忍">
+        <header><h3>土遁‧裂土轉針</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">由一大多堅硬的石塊所組成像針般的姿態，可依施術者的意思自由的移動。</p>
+        <footer><span class="users">雲忍</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧裂土轉掌以掌底攻擊地面，導致天崩地裂。岩忍">
+        <header><h3>土遁‧裂土轉掌</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">以掌底攻擊地面，導致天崩地裂。</p>
+        <footer><span class="users">岩忍</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土石流結完印之後，一拳打在地面上，使地面碎裂成無數的細沙，然後像海潮般的侵蝕敵人。雲忍">
+        <header><h3>土遁‧土石流</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">結完印之後，一拳打在地面上，使地面碎裂成無數的細沙，然後像海潮般的侵蝕敵人。</p>
+        <footer><span class="users">雲忍</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土流波由一大多堅硬的石塊所組成像河流般的姿態，可依施術者的意思自由的移動。也可以封住對手的雙足。雲忍">
+        <header><h3>土遁‧土流波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">由一大多堅硬的石塊所組成像河流般的姿態，可依施術者的意思自由的移動。也可以封住對手的雙足。</p>
+        <footer><span class="users">雲忍</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土流大河可將土地成泥石流沖走敵人。第三代火影">
+        <header><h3>土遁‧土流大河</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">可將土地成泥石流沖走敵人。</p>
+        <footer><span class="users">第三代火影</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧心中斬首從地下將對手拉進地底，讓人看到以為被施術者被斬首了。旗木卡卡西">
+        <header><h3>土遁‧心中斬首</h3><span class="rank r-D">D</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從地下將對手拉進地底，讓人看到以為被施術者被斬首了。</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土中映魚潛入地底中，出其不意地攻擊。篝、朧">
+        <header><h3>土遁‧土中映魚</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">潛入地底中，出其不意地攻擊。</p>
+        <footer><span class="users">篝、朧</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁秘術‧土矛可把身體硬化至如鑽石一般堅硬來抵禦敵人的攻擊角都">
+        <header><h3>土遁秘術‧土矛</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">可把身體硬化至如鑽石一般堅硬來抵禦敵人的攻擊</p>
+        <footer><span class="users">角都</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土陵團子利用查克拉在土地下找著一塊巨大的岩石，高舉並投向對方。次郎坊">
+        <header><h3>土遁‧土陵團子</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用查克拉在土地下找著一塊巨大的岩石，高舉並投向對方。</p>
+        <footer><span class="users">次郎坊</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁結界‧土牢堂無利用地面上的土塊形成一個堅牢困住對手，從內部被破壞後會修復，並透過土壁吸下對手的查克拉。次郎坊、空(人造人)">
+        <header><h3>土遁結界‧土牢堂無</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用地面上的土塊形成一個堅牢困住對手，從內部被破壞後會修復，並透過土壁吸下對手的查克拉。</p>
+        <footer><span class="users">次郎坊、空(人造人)</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧岩柱牢在敵人周圍製造土柱禁錮敵人。空(人造人)">
+        <header><h3>土遁‧岩柱牢</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在敵人周圍製造土柱禁錮敵人。</p>
+        <footer><span class="users">空(人造人)</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土陸歸來防禦型土遁術，拉出一塊岩石抵擋物理攻擊。次郎坊">
+        <header><h3>土遁‧土陸歸來</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">防禦型土遁術，拉出一塊岩石抵擋物理攻擊。</p>
+        <footer><span class="users">次郎坊</span><span class="tag">檔案庫</span><span class="tag style">岩牆</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="土遁‧追牙利用通靈之術招喚動物，此動物將會在地底追蹤敵人。如果是忍犬的話，會因為強大的嗅覺發揮更大的效果。旗木卡卡西">
+        <header><h3>土遁‧追牙</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">巳</span><span class="seal">辰</span><span class="seal">戌</span></div>
+        
+        <p class="desc">利用通靈之術招喚動物，此動物將會在地底追蹤敵人。如果是忍犬的話，會因為強大的嗅覺發揮更大的效果。</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧大地合掌從目標的前後面的地上，各伸出一塊岩石牆，藉使封住目標的行動。岩忍">
+        <header><h3>土遁‧大地合掌</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從目標的前後面的地上，各伸出一塊岩石牆，藉使封住目標的行動。</p>
+        <footer><span class="users">岩忍</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="土遁‧土流壁利用查克拉操縱土壤，可以100%防禦正面的攻擊，罩門為後方。第三代火影、旗木卡卡西、自來也">
+        <header><h3>土遁‧土流壁</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">辰</span><span class="seal">未</span></div>
+        
+        <p class="desc">利用查克拉操縱土壤，可以100%防禦正面的攻擊，罩門為後方。</p>
+        <footer><span class="users">第三代火影、旗木卡卡西、自來也</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土流城壁使用查克拉讓腳邊的土地大量隆起。大和">
+        <header><h3>土遁‧土流城壁</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">使用查克拉讓腳邊的土地大量隆起。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧萬里土流壁由複數的岩忍，共同製造出來，有如萬里長城般高大的土牆。對付第三代雷影時用過。岩忍">
+        <header><h3>土遁‧萬里土流壁</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">由複數的岩忍，共同製造出來，有如萬里長城般高大的土牆。對付第三代雷影時用過。</p>
+        <footer><span class="users">岩忍</span><span class="tag">檔案庫</span><span class="tag style">岩牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土流割運用手掌上的查克拉控制龍脈以切斷土地。大和">
+        <header><h3>土遁‧土流割</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">運用手掌上的查克拉控制龍脈以切斷土地。</p>
+        <footer><span class="users">大和</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="土遁‧黃泉沼可將平地化成泥沼讓敵人身陷其中不得動彈自來也">
+        <header><h3>土遁‧黃泉沼</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="seal">亥</span><span class="seal">寅</span></div>
+        
+        <p class="desc">可將平地化成泥沼讓敵人身陷其中不得動彈</p>
+        <footer><span class="users">自來也</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土縛柩利用岩石由兩邊向敵人施壓。">
+        <header><h3>土遁‧土縛柩</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用岩石由兩邊向敵人施壓。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧蟻地獄把對手吸進地下的忍術。蜉蝣">
+        <header><h3>土遁‧蟻地獄</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把對手吸進地下的忍術。</p>
+        <footer><span class="users">蜉蝣</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧泥法師召喚出泥流衝向對手。不風">
+        <header><h3>土遁‧泥法師</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">召喚出泥流衝向對手。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧岩柱槍將查克拉凝聚成地刺的形狀，並不斷變大及往上長，刺穿敵人。不風">
+        <header><h3>土遁‧岩柱槍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將查克拉凝聚成地刺的形狀，並不斷變大及往上長，刺穿敵人。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧岩切棍從土中抽出尖銳的岩棍當作標槍投擲攻擊敵人。不緣">
+        <header><h3>土遁‧岩切棍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從土中抽出尖銳的岩棍當作標槍投擲攻擊敵人。</p>
+        <footer><span class="users">不緣</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土落蓋召喚野豬形狀的蓋子壓向攻擊目標木葉暗部">
+        <header><h3>土遁‧土落蓋</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">召喚野豬形狀的蓋子壓向攻擊目標</p>
+        <footer><span class="users">木葉暗部</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土迴廊用岩石包圍敵人封殺敵人視野和行動。">
+        <header><h3>土遁‧土迴廊</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">用岩石包圍敵人封殺敵人視野和行動。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="土遁‧土龍彈將泥土化作龍形攻擊敵手。第三代火影">
+        <header><h3>土遁‧土龍彈</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">未</span><span class="seal">午</span><span class="seal">辰</span><span class="seal">寅</span></div>
+        
+        <p class="desc">將泥土化作龍形攻擊敵手。</p>
+        <footer><span class="users">第三代火影</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土石龍利用査克拉從大地中將大量的土石形成集一隻有著非常驚人氣勢的龍，向對手撲去。PS：威力據說與「水遁·水龍彈」不相上下。岩忍">
+        <header><h3>土遁‧土石龍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">利用査克拉從大地中將大量的土石形成集一隻有著非常驚人氣勢的龍，向對手撲去。PS：威力據說與「水遁·水龍彈」不相上下。</p>
+        <footer><span class="users">岩忍</span><span class="tag">檔案庫</span><span class="tag style">從嘴巴噴出</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧有為轉變把特定的土地召喚的時空忍術。不動">
+        <header><h3>土遁‧有為轉變</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把特定的土地召喚的時空忍術。</p>
+        <footer><span class="users">不動</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土龍隱身用查克拉讓泥土變為細沙，就能像土龍般在地中挖洞前進。地達羅、鳶">
+        <header><h3>土遁‧土龍隱身</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">用查克拉讓泥土變為細沙，就能像土龍般在地中挖洞前進。</p>
+        <footer><span class="users">地達羅、鳶</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧土中潛航將施術者週遭的土地化為液狀，可在其中游泳干柿鬼鮫">
+        <header><h3>土遁‧土中潛航</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將施術者週遭的土地化為液狀，可在其中游泳</p>
+        <footer><span class="users">干柿鬼鮫</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧引爆黏土用滲入查克拉的黏土製造炸彈．威力驚人。地達羅">
+        <header><h3>土遁‧引爆黏土</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">用滲入查克拉的黏土製造炸彈．威力驚人。</p>
+        <footer><span class="users">地達羅</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="土遁‧岩屋崩落這是在山洞裡才能使用的術，岩石從天花板上掉落，殺傷力極大。火光">
+        <header><h3>土遁‧岩屋崩落</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">子</span><span class="seal">巳</span></div>
+        
+        <p class="desc">這是在山洞裡才能使用的術，岩石從天花板上掉落，殺傷力極大。</p>
+        <footer><span class="users">火光</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧天降黏土從天空結界召出大量粘土，把對手淹沒，為一名木葉暗部忍者所使用。木葉暗部">
+        <header><h3>土遁‧天降黏土</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從天空結界召出大量粘土，把對手淹沒，為一名木葉暗部忍者所使用。</p>
+        <footer><span class="users">木葉暗部</span><span class="tag">檔案庫</span><span class="tag style">洪流</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧拳岩製造出岩石的拳頭，打向目標。第三代土影、黑土、赤土">
+        <header><h3>土遁‧拳岩</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造出岩石的拳頭，打向目標。</p>
+        <footer><span class="users">第三代土影、黑土、赤土</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧輕重岩把接觸到的東西變輕。第三代土影">
+        <header><h3>土遁‧輕重岩</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把接觸到的東西變輕。</p>
+        <footer><span class="users">第三代土影</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧超輕重岩是「土遁·輕重岩」的強化版，把接觸到的東西變更輕。第三代土影">
+        <header><h3>土遁‧超輕重岩</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">是「土遁·輕重岩」的強化版，把接觸到的東西變更輕。</p>
+        <footer><span class="users">第三代土影</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧加重岩把接觸到的東西增加重量。第三代土影">
+        <header><h3>土遁‧加重岩</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把接觸到的東西增加重量。</p>
+        <footer><span class="users">第三代土影</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧超加重岩是「土遁·加重岩」的強化版，把接觸到的東西增加重量。第三代土影">
+        <header><h3>土遁‧超加重岩</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">是「土遁·加重岩」的強化版，把接觸到的東西增加重量。</p>
+        <footer><span class="users">第三代土影</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧剛隸式之術製造一個具有人形的岩石人，加強防禦效果，三代土影曾用此招和我愛羅聯手擋下宇智波斑的攻擊。第三代土影、赤土">
+        <header><h3>土遁‧剛隸式之術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">製造一個具有人形的岩石人，加強防禦效果，三代土影曾用此招和我愛羅聯手擋下宇智波斑的攻擊。</p>
+        <footer><span class="users">第三代土影、赤土</span><span class="tag">檔案庫</span><span class="tag style">岩牆</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧山土之術岩忍者村的忍者黃土的招式，可從地底產生兩座巨山，分由左右壓毀目標，曾用來對付外道魔像。黃土、赤土">
+        <header><h3>土遁‧山土之術</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">岩忍者村的忍者黃土的招式，可從地底產生兩座巨山，分由左右壓毀目標，曾用來對付外道魔像。</p>
+        <footer><span class="users">黃土、赤土</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧開土升掘在土壤灌入査克拉,形成一個通道,壓縮裡面的土壤,可形成一座小山丘,並噴出裡面的東西。黃土、黑土">
+        <header><h3>土遁‧開土升掘</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在土壤灌入査克拉,形成一個通道,壓縮裡面的土壤,可形成一座小山丘,並噴出裡面的東西。</p>
+        <footer><span class="users">黃土、黑土</span><span class="tag">檔案庫</span><span class="tag style">地刺</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="土遁‧地動核在地板灌入査克拉，可以將一部份的地面抬升。黃土、第三代土影">
+        <header><h3>土遁‧地動核</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在地板灌入査克拉，可以將一部份的地面抬升。</p>
+        <footer><span class="users">黃土、第三代土影</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="lightning" style="--el: #8fa8ff">
+      <h2>Lightning Release 雷遁 <span class="count">36</span></h2>
+      <p class="blurb">貫穿力與麻痺效果。剋土，被風剋。</p>
+      <div class="grid">
+      <article class="card" data-seals="0" data-text="雷遁‧感激波配合使用「水陣壁」同時把水流通電電擊對手。懶">
+        <header><h3>雷遁‧感激波</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合使用「水陣壁」同時把水流通電電擊對手。</p>
+        <footer><span class="users">懶</span><span class="tag">檔案庫</span><span class="tag style">水牆</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="雷遁‧雷切卡卡西獨創忍術。由於卡卡西曾以千鳥斬斷過真正的雷電，因此又稱為雷切。旗木卡卡西">
+        <header><h3>雷遁‧雷切</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="seal">丑</span><span class="seal">卯</span><span class="seal">申</span></div>
+        
+        <p class="desc">卡卡西獨創忍術。由於卡卡西曾以千鳥斬斷過真正的雷電，因此又稱為雷切。</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="雷遁‧千鳥卡卡西獨創忍術。將查克拉集中於手掌，以達一擊殺敵之效，攻擊力之強足以貫穿人體。旗木卡卡西、宇智波佐助、宇智波紗羅妲">
+        <header><h3>雷遁‧千鳥</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="seal">丑</span><span class="seal">卯</span><span class="seal">申</span></div>
+        
+        <p class="desc">卡卡西獨創忍術。將查克拉集中於手掌，以達一擊殺敵之效，攻擊力之強足以貫穿人體。</p>
+        <footer><span class="users">旗木卡卡西、宇智波佐助、宇智波紗羅妲</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷切雙穿光將查克拉集中於雙手上，並造出兩個雷切給予敵人雙重傷害。旗木卡卡西">
+        <header><h3>雷遁‧雷切雙穿光</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將查克拉集中於雙手上，並造出兩個雷切給予敵人雙重傷害。</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷傳卡卡西在第四次忍界大戰時對付鳶時所使用，影分身與本體共同使用的雷切連接，拉出一道極長的雷線再拖向敵人，可以說是雷切的大範圍版本。旗木卡卡西">
+        <header><h3>雷遁‧雷傳</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">卡卡西在第四次忍界大戰時對付鳶時所使用，影分身與本體共同使用的雷切連接，拉出一道極長的雷線再拖向敵人，可以說是雷切的大範圍版本。</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷獸追牙卡卡西在對付培因時所使用的招式，將雷切形態變化成雷犬再攻擊對手旗木卡卡西">
+        <header><h3>雷遁‧雷獸追牙</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">卡卡西在對付培因時所使用的招式，將雷切形態變化成雷犬再攻擊對手</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧紫電卡卡西獨創忍術。失去寫輪眼後動態視力下降，卡卡西無法使出雷切，便開發出紫電來彌補。除了能召喚天上的雷電，更能以雷切或者是千鳥流的方式使用，泛用性更廣。旗木卡卡西、巳月">
+        <header><h3>雷遁‧紫電</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">卡卡西獨創忍術。失去寫輪眼後動態視力下降，卡卡西無法使出雷切，便開發出紫電來彌補。除了能召喚天上的雷電，更能以雷切或者是千鳥流的方式使用，泛用性更廣。</p>
+        <footer><span class="users">旗木卡卡西、巳月</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧千鳥流將雷系查克拉從全身散發出來，攻擊範圍擴大至四周圍但殺傷力不如千鳥強大，其釋出的雷電足以使人麻痹暈厥。宇智波佐助">
+        <header><h3>雷遁‧千鳥流</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將雷系查克拉從全身散發出來，攻擊範圍擴大至四周圍但殺傷力不如千鳥強大，其釋出的雷電足以使人麻痹暈厥。</p>
+        <footer><span class="users">宇智波佐助</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧千鳥銳槍貫穿一切的雷電長槍，「千鳥刀」伸長的形態變化。宇智波佐助">
+        <header><h3>雷遁‧千鳥銳槍</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">貫穿一切的雷電長槍，「千鳥刀」伸長的形態變化。</p>
+        <footer><span class="users">宇智波佐助</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧千鳥千本査克拉箭，這時「千鳥」可變粗或極細的雷之千本。宇智波佐助">
+        <header><h3>雷遁‧千鳥千本</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">査克拉箭，這時「千鳥」可變粗或極細的雷之千本。</p>
+        <footer><span class="users">宇智波佐助</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧草薙劍‧千鳥刀雷遁査克拉刀，施展在劍上；附加「千鳥刀」的草薙劍威力和鋒利度整個都加倍了宇智波佐助">
+        <header><h3>雷遁‧草薙劍‧千鳥刀</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">雷遁査克拉刀，施展在劍上；附加「千鳥刀」的草薙劍威力和鋒利度整個都加倍了</p>
+        <footer><span class="users">宇智波佐助</span><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="雷遁‧雷球用「牙」施展雷電彈攻擊敵人。 紗羅妲在慕留人傳裡模仿敵人的結印使出。黑鋤雷牙、黑鋤文淡、宇智波紗羅妲">
+        <header><h3>雷遁‧雷球</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="seal">酉</span><span class="seal">巳</span><span class="seal">申</span><span class="seal">未</span></div>
+        
+        <p class="desc">用「牙」施展雷電彈攻擊敵人。 紗羅妲在慕留人傳裡模仿敵人的結印使出。</p>
+        <footer><span class="users">黑鋤雷牙、黑鋤文淡、宇智波紗羅妲</span><span class="tag">檔案庫</span><span class="tag style">環繞的球</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷擊鎧甲以雷覆蓋全身形成鎧甲。黑鋤雷牙、黑鋤文淡、第三代雷影、第四代雷影">
+        <header><h3>雷遁‧雷擊鎧甲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">以雷覆蓋全身形成鎧甲。</p>
+        <footer><span class="users">黑鋤雷牙、黑鋤文淡、第三代雷影、第四代雷影</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷擊龍捲風召喚雷電並旋轉製造龍捲風一同攻擊敵人。黑鋤雷牙">
+        <header><h3>雷遁‧雷擊龍捲風</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">召喚雷電並旋轉製造龍捲風一同攻擊敵人。</p>
+        <footer><span class="users">黑鋤雷牙</span><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷之牙將空中的雷電打在「牙」上進行戰鬥。">
+        <header><h3>雷遁‧雷之牙</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將空中的雷電打在「牙」上進行戰鬥。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">手上的能量</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="雷遁‧雷葬雷之宴用「牙」施展幾個雷電通過地面切割，直到他們擊中敵人。 紗羅妲在慕留人傳中模仿敵人結印使出。黑鋤雷牙、黑鋤文淡、宇智波紗羅妲">
+        <header><h3>雷遁‧雷葬雷之宴</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="seal">卯</span><span class="seal">亥</span><span class="seal">未</span></div>
+        
+        <p class="desc">用「牙」施展幾個雷電通過地面切割，直到他們擊中敵人。 紗羅妲在慕留人傳中模仿敵人結印使出。</p>
+        <footer><span class="users">黑鋤雷牙、黑鋤文淡、宇智波紗羅妲</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷龍龍捲用「牙」施展巨大的雷電龍，威力十分強大。">
+        <header><h3>雷遁‧雷龍龍捲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">用「牙」施展巨大的雷電龍，威力十分強大。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">龍捲漩渦</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧避雷針讓自己的身體做指引，引來雷電對倒下的敵人作攻擊。不風">
+        <header><h3>雷遁‧避雷針</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">讓自己的身體做指引，引來雷電對倒下的敵人作攻擊。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">落雷</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧地走電從地上攻擊，可以配合水遁‧邪之口。不風">
+        <header><h3>雷遁‧地走</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">電從地上攻擊，可以配合水遁‧邪之口。</p>
+        <footer><span class="users">不風</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷擊走為北子的忍術，雷遁.地走的進化招。地走的力量集中在鐵棒上，再打入地上，集中後的雷電會攻向敵人。北子">
+        <header><h3>雷遁‧雷擊走</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">為北子的忍術，雷遁.地走的進化招。地走的力量集中在鐵棒上，再打入地上，集中後的雷電會攻向敵人。</p>
+        <footer><span class="users">北子</span><span class="tag">檔案庫</span><span class="tag style">地面變化</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧偽暗破壞力強大的雷鳴電流，集結的電流長矛足以摧毀岩石。角都">
+        <header><h3>雷遁‧偽暗</h3><span class="rank r-B">B</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">破壞力強大的雷鳴電流，集結的電流長矛足以摧毀岩石。</p>
+        <footer><span class="users">角都</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧影分身將雷系查克拉塑造成影分身之型態，當對手近距離破解之時會還原成雷切反擊對手旗木卡卡西">
+        <header><h3>雷遁‧影分身</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將雷系查克拉塑造成影分身之型態，當對手近距離破解之時會還原成雷切反擊對手</p>
+        <footer><span class="users">旗木卡卡西</span><span class="tag">檔案庫</span><span class="tag style">分身</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷縛為北子的忍術，讓分裂成三支菱形的長棍，在地面上形成一個三角陣型，將敵人包圍在三角陣型的裡面，三支長棍之間瞬間形成三個透明的結界，將敵人束縛在裡面，是一種屬於雷遁的反擊結界。北子">
+        <header><h3>雷遁‧雷縛</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">為北子的忍術，讓分裂成三支菱形的長棍，在地面上形成一個三角陣型，將敵人包圍在三角陣型的裡面，三支長棍之間瞬間形成三個透明的結界，將敵人束縛在裡面，是一種屬於雷遁的反擊結界。</p>
+        <footer><span class="users">北子</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧四柱束縛在攻擊目標周圍召出四個向中間集中雷屬性攻擊的柱子木葉暗部">
+        <header><h3>雷遁‧四柱束縛</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在攻擊目標周圍召出四個向中間集中雷屬性攻擊的柱子</p>
+        <footer><span class="users">木葉暗部</span><span class="tag">檔案庫</span><span class="tag style">牢籠</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧充電之術能吸收附近的雷電能量，儲存在自己的體內">
+        <header><h3>雷遁‧充電之術</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">能吸收附近的雷電能量，儲存在自己的體內</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷夢雷人施術者需要站在東、南、西、北，四個方位，一同施術，中心點就會被雷電燒盡。">
+        <header><h3>雷遁‧雷夢雷人</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">施術者需要站在東、南、西、北，四個方位，一同施術，中心點就會被雷電燒盡。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">落雷</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧麒麟在滂沱大雨中引導雷電將對手擊斃。其威力之大、範圍之廣足以山崩地裂，由於落雷只有千分之一秒的時間，比音速還快，因此可說無法閃避。宇智波佐助">
+        <header><h3>雷遁‧麒麟</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在滂沱大雨中引導雷電將對手擊斃。其威力之大、範圍之廣足以山崩地裂，由於落雷只有千分之一秒的時間，比音速還快，因此可說無法閃避。</p>
+        <footer><span class="users">宇智波佐助</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷神鎧甲將雷遁系的查克拉覆蓋在身體上，進行高速移動。第三代雷影、第四代雷影">
+        <header><h3>雷遁‧雷神鎧甲</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將雷遁系的查克拉覆蓋在身體上，進行高速移動。</p>
+        <footer><span class="users">第三代雷影、第四代雷影</span><span class="tag">檔案庫</span><span class="tag style">覆蓋身體</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷扇配合雷刀「牙」釋放長鏈狀雷電使數個敵人身中雷電。林檎雨由利">
+        <header><h3>雷遁‧雷扇</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合雷刀「牙」釋放長鏈狀雷電使數個敵人身中雷電。</p>
+        <footer><span class="users">林檎雨由利</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧閃電之門配合雷刀「牙」將其插入地面，向地面與天空雷電，召喚天空降下數道閃電大範圍攻擊。林檎雨由利">
+        <header><h3>雷遁‧閃電之門</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合雷刀「牙」將其插入地面，向地面與天空雷電，召喚天空降下數道閃電大範圍攻擊。</p>
+        <footer><span class="users">林檎雨由利</span><span class="tag">檔案庫</span><span class="tag style">落雷</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧爆雷配合雷刀「牙」釋放強力雷電。林檎雨由利">
+        <header><h3>雷遁‧爆雷</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">配合雷刀「牙」釋放強力雷電。</p>
+        <footer><span class="users">林檎雨由利</span><span class="tag">檔案庫</span><span class="tag style">連環爆炸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧黑斑差從自身形成大型豹狀的黑色雷電，可同時集中攻擊單體及周圍複數體的廣範圍遠距攻擊術，周圍中招者動彈不得、痛苦難當。懶">
+        <header><h3>雷遁‧黑斑差</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">從自身形成大型豹狀的黑色雷電，可同時集中攻擊單體及周圍複數體的廣範圍遠距攻擊術，周圍中招者動彈不得、痛苦難當。</p>
+        <footer><span class="users">懶</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷虎通殺把雷聚予手心，創造出虎狀的雷電，瞬間移動到敵人身邊，將其無聲無色地咬殺。">
+        <header><h3>雷遁‧雷虎通殺</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把雷聚予手心，創造出虎狀的雷電，瞬間移動到敵人身邊，將其無聲無色地咬殺。</p>
+        <footer><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧地獄突刺‧四本貫手將雷屬性查克拉聚集在手指上並進行突刺攻擊，隨著伸出手指數目的減少，而變成三本貫手,二本貫手,以此類推,力量也將更為集中。第三代雷影">
+        <header><h3>雷遁‧地獄突刺‧四本貫手</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">將雷屬性查克拉聚集在手指上並進行突刺攻擊，隨著伸出手指數目的減少，而變成三本貫手,二本貫手,以此類推,力量也將更為集中。</p>
+        <footer><span class="users">第三代雷影</span><span class="tag">檔案庫</span><span class="tag style">千鳥系雷光</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷光狼煙在劇場版「血獄」麻呂伊將手掌對著天之後，再從掌心射出一道直達天際的雷電，當作狼煙使用。麻呂伊">
+        <header><h3>雷遁‧雷光狼煙</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在劇場版「血獄」麻呂伊將手掌對著天之後，再從掌心射出一道直達天際的雷電，當作狼煙使用。</p>
+        <footer><span class="users">麻呂伊</span><span class="tag">檔案庫</span><span class="tag style">光束</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="雷遁‧雷魚把雷遁形成魚形狀，能夠在水中快速移動給予強大傷害。黑鋤文淡">
+        <header><h3>雷遁‧雷魚</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">把雷遁形成魚形狀，能夠在水中快速移動給予強大傷害。</p>
+        <footer><span class="users">黑鋤文淡</span><span class="tag">檔案庫</span><span class="tag style">飛行物</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="rasengan" style="--el: #6cc4ff">
+      <h2>Rasengan 螺旋丸系列 <span class="count">15</span></h2>
+      <p class="blurb">四代火影參照尾獸玉創出的形態變化極致，不需結印。</p>
+      <div class="grid">
+      <article class="card" data-seals="0" data-text="風遁‧迷你隱形螺旋丸慕留人將迷你螺旋丸丟出去後，螺旋丸會變隱形，直到螺旋丸打到敵人，螺旋丸才會再次出現且爆發，此招數只有慕留人特異的能力才能釋出。漩渦慕留人">
+        <header><h3>風遁‧迷你隱形螺旋丸</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">慕留人將迷你螺旋丸丟出去後，螺旋丸會變隱形，直到螺旋丸打到敵人，螺旋丸才會再次出現且爆發，此招數只有慕留人特異的能力才能釋出。</p>
+        <footer><span class="users">漩渦慕留人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧螺旋丸第四代火影參照尾獸玉而自創的忍術，將查克拉高速旋轉並在手掌上加壓成球，形態變化的極致。漩渦鳴人與第四代火影">
+        <header><h3>風遁‧螺旋丸</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">第四代火影參照尾獸玉而自創的忍術，將查克拉高速旋轉並在手掌上加壓成球，形態變化的極致。</p>
+        <footer><span class="users">漩渦鳴人與第四代火影</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧螺旋手裡劍鳴人將螺旋丸加入性質變化之後開發出來的忍術，是鳴人在仙人模式或尾獸模式時才能使出的禁術，利用仙人模式或尾獸模式提高查克拉密度，將螺旋手裡劍拋出攻擊，否則會使施術者手臂嚴重創傷，甚至永遠無法凝聚查克拉。命中後查克拉會化成無數細小的風刃可把對手體內所有的經脈系統及細胞擊潰，攻擊次數就連卡卡西的寫輪眼也無法看透。鳴人在培因之戰首次使用完全完成的風遁·螺旋手裏劍，是鳴人最強的忍術。漩渦鳴人">
+        <header><h3>風遁‧螺旋手裡劍</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">鳴人將螺旋丸加入性質變化之後開發出來的忍術，是鳴人在仙人模式或尾獸模式時才能使出的禁術，利用仙人模式或尾獸模式提高查克拉密度，將螺旋手裡劍拋出攻擊，否則會使施術者手臂嚴重創傷，甚至永遠無法凝聚查克拉。命中後查克拉會化成無數細小的風刃可把對手體內所有的經脈系統及細胞擊潰，攻擊次數就連卡卡西的寫輪眼也無法看透。鳴人在培因之戰首次使用完全完成的風遁·螺旋手裏劍，是鳴人最強的忍術。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧龍捲螺旋丸出現於《羈絆》中，擁有比螺旋丸更強的威力。是在颱風外圍製造出龍捲風來增強威力的原理，這是要有超越螺旋丸的形態變化的能力才能施展的忍術。漩渦鳴人">
+        <header><h3>風遁‧龍捲螺旋丸</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">出現於《羈絆》中，擁有比螺旋丸更強的威力。是在颱風外圍製造出龍捲風來增強威力的原理，這是要有超越螺旋丸的形態變化的能力才能施展的忍術。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧太極螺旋丸《失落之塔》出現的忍術，號稱最強的螺旋丸，是由鳴人與第四代火影的螺旋丸結合產生的。漩渦鳴人與第四代火影">
+        <header><h3>風遁‧太極螺旋丸</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">《失落之塔》出現的忍術，號稱最強的螺旋丸，是由鳴人與第四代火影的螺旋丸結合產生的。</p>
+        <footer><span class="users">漩渦鳴人與第四代火影</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="風遁‧迷你螺旋手裡劍迷你的螺旋手裡劍，由尾獸狀態的鳴人使出，可切割任何東西。漩渦鳴人">
+        <header><h3>風遁‧迷你螺旋手裡劍</h3><span class="rank r-S">S</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">迷你的螺旋手裡劍，由尾獸狀態的鳴人使出，可切割任何東西。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="螺旋丸第四代火影自創的忍術，先將查克拉集中在手上，這時查克拉要以不規則的方向不停流動，加以壓縮，維持成手掌般大小的球狀，再襲向對方，是參考尾獸玉研發而成。此術無帶有任何查克拉屬性。第四代火影、自來也、旗木卡卡西、漩渦鳴人、猿飛木葉丸、漩渦慕留人">
+        <header><h3>螺旋丸</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">第四代火影自創的忍術，先將查克拉集中在手上，這時查克拉要以不規則的方向不停流動，加以壓縮，維持成手掌般大小的球狀，再襲向對方，是參考尾獸玉研發而成。此術無帶有任何查克拉屬性。</p>
+        <footer><span class="users">第四代火影、自來也、旗木卡卡西、漩渦鳴人、猿飛木葉丸、漩渦慕留人</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="大玉螺旋丸在螺旋丸中加入更多的查克拉，令破壞力更強，大小約為螺旋丸三倍，更易命中敵人。自來也、第四代火影、漩渦鳴人、猿飛木葉丸">
+        <header><h3>大玉螺旋丸</h3><span class="rank r-A">A</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在螺旋丸中加入更多的查克拉，令破壞力更強，大小約為螺旋丸三倍，更易命中敵人。</p>
+        <footer><span class="users">自來也、第四代火影、漩渦鳴人、猿飛木葉丸</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="螺旋連丸令影分身協助，雙手各有一個螺旋丸向敵人攻擊。但需要極大量查克拉。漩渦鳴人">
+        <header><h3>螺旋連丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">令影分身協助，雙手各有一個螺旋丸向敵人攻擊。但需要極大量查克拉。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="熔遁‧螺旋手裡劍在螺旋手裡劍中加入四尾孫悟空的血繼限界熔遁查克拉，形成帶有熔岩的螺旋手裡劍。漩渦鳴人">
+        <header><h3>熔遁‧螺旋手裡劍</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">在螺旋手裡劍中加入四尾孫悟空的血繼限界熔遁查克拉，形成帶有熔岩的螺旋手裡劍。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="惑星螺旋丸一個螺旋丸周圍環繞著3顆小螺旋丸而成，會隨機旋轉，威力強大漩渦鳴人">
+        <header><h3>惑星螺旋丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">一個螺旋丸周圍環繞著3顆小螺旋丸而成，會隨機旋轉，威力強大</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="仙法‧超大玉螺旋丸混入自然查克拉，令破壞力更強的巨大螺旋丸。漩渦鳴人與自來也">
+        <header><h3>仙法‧超大玉螺旋丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">混入自然查克拉，令破壞力更強的巨大螺旋丸。</p>
+        <footer><span class="users">漩渦鳴人與自來也</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="螺旋亂丸鳴人九尾化使用的術。漩渦鳴人">
+        <header><h3>螺旋亂丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">鳴人九尾化使用的術。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="螺旋吸丸鳴人九尾化使用的術。能把敵人整個吸過來。漩渦鳴人">
+        <header><h3>螺旋吸丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">鳴人九尾化使用的術。能把敵人整個吸過來。</p>
+        <footer><span class="users">漩渦鳴人</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      <article class="card" data-seals="0" data-text="火遁‧豪炎螺旋丸注入火屬性查克拉，命中有爆炸效果。自來也、火影忍者疾風傳·究極風暴2">
+        <header><h3>火遁‧豪炎螺旋丸</h3><span class="rank r-—">—</span></header>
+        <div class="seals"><span class="none">不需結印／未記載</span></div>
+        
+        <p class="desc">注入火屬性查克拉，命中有爆炸效果。</p>
+        <footer><span class="users">自來也、火影忍者疾風傳·究極風暴2</span><span class="tag">檔案庫</span><span class="tag style">螺旋丸</span></footer>
+      </article>
+      </div>
+    </section>
+    <section class="element" id="other" style="--el: #b892ff">
+      <h2>Summoning 通靈之術 <span class="count">4</span></h2>
+      <p class="blurb">通靈與穢土轉生系列。</p>
+      <div class="grid">
+      <article class="card" data-seals="1" data-text="通靈之術能從別的空間通靈出與施術者有通靈契約的動物的通靈術。火影忍者通靈術列表">
+        <header><h3>通靈之術</h3><span class="rank r-C">C</span></header>
+        <div class="seals"><span class="seal">亥</span><span class="seal">戌</span><span class="seal">酉</span><span class="seal">申</span><span class="seal">未</span></div>
+        
+        <p class="desc">能從別的空間通靈出與施術者有通靈契約的動物的通靈術。</p>
+        <footer><span class="users">火影忍者通靈術列表</span><span class="tag main">主列表</span><span class="tag style">手工特效</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="通靈之術‧穢土轉生以亡者的靈魂信息（血肉）為媒介、活人為祭品，以塵埃覆蓋於祭品之上並將死者的靈魂從亡者的國度召喚回現世的轉生之術。穢土轉生的身軀擁有不死之身、無限的查克拉，但會受到召喚者的控制。除此之外若穢土轉生的身軀被陰陽遁術擊中的部分將無法再生。（陰陽遁術，為同時混合四種查克拉性質變化的血繼，正式名稱及相關資料尚不詳）大蛇丸、 藥師兜">
+        <header><h3>通靈之術‧穢土轉生</h3><span class="rank r-S">S級禁術</span></header>
+        <div class="seals"><span class="seal">寅</span><span class="seal">巳</span><span class="seal">戌</span><span class="seal">辰</span><span class="seal">合掌</span></div>
+        <p class="note">最後的雙手合掌以合掌印代替</p>
+        <p class="desc">以亡者的靈魂信息（血肉）為媒介、活人為祭品，以塵埃覆蓋於祭品之上並將死者的靈魂從亡者的國度召喚回現世的轉生之術。穢土轉生的身軀擁有不死之身、無限的查克拉，但會受到召喚者的控制。除此之外若穢土轉生的身軀被陰陽遁術擊中的部分將無法再生。（陰陽遁術，為同時混合四種查克拉性質變化的血繼，正式名稱及相關資料尚不詳）</p>
+        <footer><span class="users">大蛇丸、 藥師兜</span><span class="tag main">主列表</span><span class="tag style">棺材</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="通靈之術‧穢土轉生‧解由穢土轉生的召喚者將穢土轉生的通靈契約解除的術，並將所有亡者的靈魂解放送回亡者的國度。藥師兜">
+        <header><h3>通靈之術‧穢土轉生‧解</h3><span class="rank r-S">S級禁術</span></header>
+        <div class="seals"><span class="seal">子</span><span class="seal">丑</span><span class="seal">申</span><span class="seal">寅</span><span class="seal">辰</span><span class="seal">亥</span></div>
+        
+        <p class="desc">由穢土轉生的召喚者將穢土轉生的通靈契約解除的術，並將所有亡者的靈魂解放送回亡者的國度。</p>
+        <footer><span class="users">藥師兜</span><span class="tag main">主列表</span><span class="tag style">棺材</span></footer>
+      </article>
+      <article class="card" data-seals="1" data-text="穢土轉生‧解動畫560話首次出現，由穢土轉生的亡者施術，解除與召喚者的通靈契約後脫離召喚者的掌控，並成為不死之身，擁有無限的查克拉。宇智波斑">
+        <header><h3>穢土轉生‧解</h3><span class="rank r-S">S級禁術</span></header>
+        <div class="seals"><span class="seal">巳</span><span class="seal">未</span><span class="seal">亥</span><span class="seal">戌</span><span class="seal">寅</span></div>
+        
+        <p class="desc">動畫560話首次出現，由穢土轉生的亡者施術，解除與召喚者的通靈契約後脫離召喚者的掌控，並成為不死之身，擁有無限的查克拉。</p>
+        <footer><span class="users">宇智波斑</span><span class="tag main">主列表</span><span class="tag style">棺材</span></footer>
+      </article>
+      </div>
+    </section>
+  <p class="source">資料來源：中文維基百科〈火影忍者術列表〉，依 CC BY-SA 4.0 授權。僅供個人參考。</p>
+</div>
+<script>
+  const q = document.getElementById("q"), sealed = document.getElementById("sealed");
+  const chips = [...document.querySelectorAll(".chip")];
+  let only = null;
+  function apply() {
+    const text = q.value.trim();
+    for (const sec of document.querySelectorAll(".element")) {
+      let shown = 0;
+      for (const card of sec.querySelectorAll(".card")) {
+        const hit = (!text || card.dataset.text.includes(text)) && (!sealed.checked || card.dataset.seals === "1");
+        card.classList.toggle("hidden", !hit);
+        shown += hit;
+      }
+      sec.classList.toggle("hidden", !shown || (only && sec.id !== only));
+    }
+  }
+  q.addEventListener("input", apply);
+  sealed.addEventListener("change", apply);
+  for (const chip of chips) chip.addEventListener("click", () => {
+    only = only === chip.dataset.el ? null : chip.dataset.el;
+    chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.el === only)));
+    apply();
+  });
+</script>
+</body>
+</html>

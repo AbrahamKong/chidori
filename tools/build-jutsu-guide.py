@@ -4,8 +4,8 @@
 Usage: python3 tools/build-jutsu-guide.py jutsu_list.html jutsu_guide.html
 
 Like jutsu_list.html, the output contains Wikipedia's descriptions, so it is
-kept local (gitignored). Each jutsu also shows where it lives in the app and
-which effect draws it.
+licensed CC BY-SA 4.0 and credits the source at the top. Each jutsu also shows
+where it lives in the app and which effect draws it.
 """
 
 import html
@@ -113,6 +113,8 @@ def main(src, out):
   body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }}
   .wrap {{ max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }}
   h1 {{ margin: 0; font-size: 34px; }}
+  .source {{ margin: -8px 0 16px; font-size: 13px; color: var(--muted); }}
+  .source a {{ color: inherit; }}
   h1 small {{ display: block; font-size: 15px; font-weight: 500; color: var(--muted); }}
   .intro {{ display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin: 20px 0; }}
   .intro > div {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }}
@@ -150,6 +152,7 @@ def main(src, out):
 <body>
 <div class="wrap">
   <h1>Jutsu List 忍術列表<small>《火影忍者》五大性質變化與螺旋丸、通靈系列，共 {total} 個術，其中 {signed} 個有記載結印。</small></h1>
+  <p class="source">資料來源：中文維基百科〈<a href="https://zh.wikipedia.org/wiki/%E7%81%AB%E5%BD%B1%E5%BF%8D%E8%80%85%E8%A1%93%E5%88%97%E8%A1%A8">火影忍者術列表</a>〉，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a> 授權使用。Source: Chinese Wikipedia, licensed CC BY-SA 4.0.</p>
   <div class="intro">
     <div>
       <h4>Five elements 五大性質變化</h4>

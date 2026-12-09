@@ -4,7 +4,7 @@
 Usage: python3 tools/build-jutsu-data.py jutsu_list.html jutsu-data.js
 
 jutsu_list.html is a saved copy of the jutsu tables on the Chinese Wikipedia
-page 火影忍者術列表 (kept locally, not in the repo). Each row is mapped to an
+page 火影忍者術列表 (CC BY-SA 4.0; see README). Each row is mapped to an
 effect below; only names, element, rank, seals and effect settings are
 written out, not Wikipedia's descriptions.
 """

@@ -100,5 +100,13 @@ The seal guide 結印教學 shows how to make each seal, drawn from the manga's 
 | `jutsu-data.js` | Archive jutsu: names, seals, effect settings 檔案庫忍術資料 |
 | `extra-jutsu.js` | Hand-written archive jutsu with no element 手動加入的無屬性忍術 |
 | `tools/build-jutsu-data.py` | Builds `jutsu-data.js` from a saved copy of the Wikipedia list |
+| `tools/build-jutsu-guide.py` | Builds `jutsu_guide.html` from the same list |
+| `jutsu_list.html` | Saved copy of the Wikipedia jutsu tables 維基百科忍術列表的存檔 |
+| `jutsu_guide.html` | Searchable jutsu list with descriptions 可搜尋的忍術列表 |
 
-Jutsu names and seal orders in the archive come from the Chinese Wikipedia article 火影忍者術列表. 檔案庫的忍術名稱與結印順序來自中文維基百科。
+## Sources 資料來源
+
+Jutsu names, ranks, descriptions and seal orders come from the Chinese Wikipedia article [火影忍者術列表](https://zh.wikipedia.org/wiki/%E7%81%AB%E5%BD%B1%E5%BF%8D%E8%80%85%E8%A1%93%E5%88%97%E8%A1%A8), written by Wikipedia contributors. 檔案庫的忍術名稱、等級、說明與結印順序來自中文維基百科〈火影忍者術列表〉。
+
+- `jutsu_list.html` is a saved copy of that article's tables, and `jutsu_guide.html` contains its descriptions. Both are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), like the original; you may reuse them under the same license with credit to Wikipedia. 這兩個檔案依 CC BY-SA 4.0 授權。
+- `jutsu-data.js` keeps only names, ranks, seal orders and effect settings, not the descriptions.
