@@ -148,6 +148,19 @@ export const VARIANTS = {
   magnet: { size: 1, palette: MAGNET, markings: true, orbs: true, swirlCount: 6 },
   scorch: { size: 1.1, palette: SCORCH, twoHands: true, blackFire: true, autoThrow: 2.6 },
   nineTails: { size: 0.55, palette: BLUE, twoHands: true, nine: true, shuriken: true, bladeSize: 3.4, autoThrow: 3 },
+  // From the Wikipedia list. rings: [count, min radius, max radius] of the
+  // orbiting wind rings; moonCount/moonPal/moonSize/moonDist shape the moons.
+  wind: { size: 0.9, palette: paletteFrom([140, 225, 255]), shuriken: true, bladeSize: 2.2 },
+  tornado: { size: 1, palette: BLUE, rings: [9, 1.3, 2.5] },
+  taiji: { size: 1.1, palette: paletteFrom([235, 245, 255]), twoHands: true, moons: true, moonCount: 1, moonPal: DARK, moonSize: 0.75, moonDist: 1.25 },
+  miniShuriken: { size: 0.42, palette: BLUE, shuriken: true, bladeSize: 4.4 },
+  lava: { size: 0.85, palette: paletteFrom([255, 120, 30]), shuriken: true, bladeSize: 5 },
+  sageBig: { size: 2.6, palette: paletteFrom([120, 200, 255]), twoHands: true, rings: [5, 1.1, 1.5] },
+  ranmaru: { size: 0.8, palette: BLUE, moons: true, moonCount: 6, moonSize: 0.32, moonDist: 1.9 },
+  suction: { size: 1.2, palette: BLUE, rings: [12, 1.4, 2.8] },
+  fireRasengan: { size: 0.95, palette: paletteFrom([255, 130, 40]) },
+  invisible: { size: 0.45, palette: BLUE, invisible: true },
+  oodama: { size: 1.7, palette: BLUE },
 };
 
 function randomOrbits(count, minR, maxR) {
@@ -233,7 +246,7 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       hasAnchor: false,
       history: [],
       swirls: randomOrbits(SWIRLS, 0.25, 0.98),
-      rings: randomOrbits(RINGS, 1.12, 1.3),
+      rings: randomOrbits(...((VARIANTS[name] || VARIANTS.rasengan).rings || [RINGS, 1.12, 1.3])),
       // Spread evenly over the sphere (a Fibonacci lattice) so the pattern
       // covers the whole ball instead of clumping.
       markings: Array.from({ length: MARKINGS }, (_, i) => ({
@@ -500,15 +513,18 @@ export function createRasengan({ canvas, ctx, getHands, getCloneTransforms, onEn
       return balls;
     }
 
-    balls.push({ ...m, alpha: fade, z: 0, pal, main: true, swirls: v.swirlCount ?? SWIRLS });
+    // 迷你隱形螺旋丸 vanishes in flight, flickering back into view now and then.
+    const seen = v.invisible ? (t % 1.1 < 0.75 ? 0.12 : 1) : 1;
+    balls.push({ ...m, alpha: fade * seen, z: 0, pal, main: true, swirls: v.swirlCount ?? SWIRLS });
     if (v.moons) {
-      for (let i = 0; i < MOONS; i++) {
-        const a = t * 2.6 + (i * Math.PI * 2) / MOONS;
+      const count = v.moonCount || MOONS, dist = v.moonDist || 2.1;
+      for (let i = 0; i < count; i++) {
+        const a = t * 2.6 + (i * Math.PI * 2) / count;
         // Orbit on a tilted ellipse; z tells whether a moon is behind the ball.
-        const ox = Math.cos(a) * m.R * 2.1, oy = Math.sin(a) * m.R * 0.7;
+        const ox = Math.cos(a) * m.R * dist, oy = Math.sin(a) * m.R * dist / 3;
         balls.push({
           x: m.x + ox * 0.97 - oy * 0.26, y: m.y + ox * 0.26 + oy * 0.97,
-          R: m.R * 0.38, alpha: fade, z: Math.sin(a), pal, swirls: SMALL_SWIRLS,
+          R: m.R * (v.moonSize || 0.38), alpha: fade, z: Math.sin(a), pal: v.moonPal || pal, swirls: SMALL_SWIRLS,
         });
       }
     }

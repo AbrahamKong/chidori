@@ -8,6 +8,8 @@ import { createSummoning } from "./summon.js";
 import { createKirin } from "./kirin.js";
 import { createVacuumSphere } from "./wind.js";
 import { createEarthWall } from "./earth.js";
+import { createGeneric } from "./generic.js";
+import { LIST_JUTSU } from "./jutsu-data.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
@@ -38,6 +40,7 @@ const SEALS = [
   { id: "dragon", label: "辰 Dragon", key: "w", kanji: "辰", name: "Dragon 龍" },
   { id: "bird", label: "酉 Bird", key: "e", kanji: "酉", name: "Bird 雞" },
   { id: "dog", label: "戌 Dog", key: "d", kanji: "戌", name: "Dog 狗" },
+  { id: "prayer", label: "合掌 Prayer", key: "-", kanji: "合", name: "雙手合掌" },
   { id: "none", label: "無（沒結印）", key: "0" },
 ];
 const SEAL_NAMES = Object.fromEntries(SEALS.map((s) => [s.id, s.label]));
@@ -103,6 +106,41 @@ const ELEMENTS = [
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
+
+// The rest of the Wikipedia jutsu list, each drawn by one of the effect
+// engines with its own settings (see jutsu-data.js). A few picked ones join
+// the main list (霧隱之術, 水鮫彈, the 穢土轉生 family); the others go in the
+// archive at the bottom of the panel and only fire from their buttons.
+const FEATURED_LIST = new Set(["w031", "w040", "w240", "w241", "w242"]);
+const ENGINE_EFFECT = {
+  breath: "fireball", generic: "generic", kirin: "kirin", clone: "clone",
+  earth: "earth", chidori: "chidori", rasengan: "rasengan", vacuum: "vacuum",
+};
+for (const w of LIST_JUTSU) {
+  JUTSUS.push({
+    id: w.id, name: w.name, banner: `${w.name}！`, sequence: w.seals, element: w.element, rank: w.rank,
+    effect: ENGINE_EFFECT[w.engine], variant: w.params.variant || w.params.mode, params: w.params,
+    sealNote: w.sealNote, fromList: true, archived: !FEATURED_LIST.has(w.id),
+  });
+}
+
+// Only one jutsu per seal order can be made by signing (the first listed,
+// so the hand-built ones win); the rest, and jutsu with no seals, are
+// demo-button only.
+const bySequence = new Map();
+for (const j of JUTSUS) {
+  const key = j.sequence.join();
+  if (!j.sequence.length || j.archived) j.noTrigger = true;
+  else if (bySequence.has(key)) {
+    j.noTrigger = true;
+    j.sameAs = bySequence.get(key).name;
+  } else bySequence.set(key, j);
+}
+const SIGNABLE = JUTSUS.filter((j) => !j.noTrigger);
+for (const el of ELEMENTS) {
+  el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id).map((j) => j.id));
+  el.archive = JUTSUS.filter((j) => j.archived && j.element === el.id).map((j) => j.id);
+}
 
 // When a finished sequence is also the start of a longer one (十字印 is
 // Shadow Clone but also starts Rasengan Barrage), wait this long for the next
@@ -309,7 +347,7 @@ let pending = null;
 function onSeal(seal) {
   if (seal === "none" || activeJutsuId()) return;
   const now = performance.now();
-  for (const j of JUTSUS) {
+  for (const j of SIGNABLE) {
     const p = progress[j.id], seq = j.sequence;
     if (seal === seq[p]) {
       progress[j.id] = p + 1;
@@ -321,8 +359,8 @@ function onSeal(seal) {
       progress[j.id] = 0;
     }
   }
-  const couldGrowPast = (n) => JUTSUS.some((k) => k.sequence.length > progress[k.id] && progress[k.id] >= n);
-  const done = JUTSUS
+  const couldGrowPast = (n) => SIGNABLE.some((k) => k.sequence.length > progress[k.id] && progress[k.id] >= n);
+  const done = SIGNABLE
     .filter((j) => progress[j.id] === j.sequence.length)
     .sort((a, b) => b.sequence.length - a.sequence.length)[0];
   if (done) {
@@ -378,28 +416,53 @@ function activateJutsu(jutsu) {
   currentJutsu = jutsu;
   $("banner").textContent = jutsu.banner;
   replayAnimation($("banner"), "show");
-  if (jutsu.effect === "chidori") activateChidori();
-  else if (jutsu.effect === "clone") shadowClone.activate();
-  else if (jutsu.effect === "fireball") {
-    fireball.activate(jutsu.variant);
-    if (jutsu.variant === "water") sound.gush();
-    else sound.roar();
-  } else if (jutsu.effect === "vacuum") {
-    vacuum.activate();
-  } else if (jutsu.effect === "earth") {
-    earthWall.activate();
-  } else if (jutsu.effect === "summon") {
-    summoning.activate();
-  } else if (jutsu.effect === "kirin") {
-    kirin.activate();
-    sound.storm();
-  } else {
-    if (jutsu.variant === "barrage") shadowClone.activate();
-    rasengan.activate(jutsu.variant);
-    sound.humStart(RASENGAN_SOUND[jutsu.variant]);
+  const params = jutsu.params || {};
+  switch (jutsu.effect) {
+    case "chidori":
+      activateChidori(params);
+      break;
+    case "clone":
+      shadowClone.activate(params);
+      break;
+    case "fireball":
+      fireball.activate(jutsu.variant, params);
+      if (jutsu.variant === "water" || params.palette === "water") sound.gush();
+      else sound.roar();
+      break;
+    case "vacuum":
+      vacuum.activate();
+      break;
+    case "earth":
+      earthWall.activate(params);
+      break;
+    case "summon":
+      summoning.activate();
+      break;
+    case "kirin":
+      kirin.activate(params);
+      sound.storm();
+      break;
+    case "generic":
+      generic.activate(params.kind, params);
+      ELEMENT_SOUND[jutsu.element]?.();
+      break;
+    default:
+      if (jutsu.variant === "barrage") shadowClone.activate();
+      rasengan.activate(jutsu.variant);
+      sound.humStart(RASENGAN_SOUND[jutsu.variant]);
   }
   renderSequence();
 }
+
+// Archetype effects borrow a sound for their element.
+const ELEMENT_SOUND = {
+  fire: () => sound.roar(),
+  water: () => sound.gush(),
+  wind: () => sound.whoosh(),
+  earth: () => sound.rumble(),
+  lightning: () => sound.thunder(false),
+  other: () => sound.thump(),
+};
 
 const shadowClone = createShadowClone({
   canvas,
@@ -475,6 +538,16 @@ const earthWall = createEarthWall({
   onEnd: () => effectEnded("earth"),
 });
 
+const generic = createGeneric({
+  canvas,
+  ctx,
+  video,
+  getHands: () => hands,
+  getSegmenter: () => segmenter,
+  getFaceDetector: () => faceDetector,
+  onEnd: () => effectEnded("generic"),
+});
+
 const fireball = createFireball({
   canvas,
   ctx,
@@ -500,8 +573,8 @@ const chidori = createChidori({
   },
 });
 
-function activateChidori() {
-  chidori.activate();
+function activateChidori(params = {}) {
+  chidori.activate(params);
   replayAnimation($("flash"), "go");
   canvas.classList.add("shake");
   sound.start();
@@ -925,7 +998,7 @@ function renderSequence() {
 }
 
 function renderHud() {
-  $("sequence").innerHTML = JUTSUS.map((j) => `
+  $("sequence").innerHTML = SIGNABLE.map((j) => `
     <div class="hud-row" data-jutsu="${j.id}">
       <span class="jutsu-name">${j.name}</span>
       ${j.sequence.map((id) => {
@@ -936,10 +1009,11 @@ function renderHud() {
 }
 
 // A folding group per element, holding whatever each jutsu puts in it.
-function renderElementGroups(container, open, fill) {
+function renderElementGroups(container, open, fill, keep = () => true, field = "jutsu") {
   container.innerHTML = "";
   for (const el of ELEMENTS) {
-    const list = el.jutsu.map((id) => JUTSUS.find((j) => j.id === id));
+    const list = el[field].map((id) => JUTSUS.find((j) => j.id === id)).filter(keep);
+    if (!list.length) continue;
     const group = document.createElement("details");
     group.className = "element-group";
     group.open = open;
@@ -952,18 +1026,38 @@ function renderElementGroups(container, open, fill) {
 }
 
 function renderDemoButtons() {
-  renderElementGroups($("demoButtons"), false, (body, j) => {
-    const btn = document.createElement("button");
-    btn.innerHTML = `<b>${j.name}</b><kbd>${j.testKey.toUpperCase()}</kbd>`;
-    btn.addEventListener("click", () => {
-      if (!loopStarted) {
-        setStatus("請先開啟鏡頭。");
-        return;
-      }
-      activateJutsu(j);
-    });
-    body.append(btn);
+  for (const [container, field] of [[$("demoButtons"), "jutsu"], [$("archiveButtons"), "archive"]]) {
+    renderElementGroups(container, false, (body, j) => addDemoButton(body, j), () => true, field);
+  }
+}
+
+function addDemoButton(body, j) {
+  const btn = document.createElement("button");
+  btn.dataset.name = j.name;
+  btn.innerHTML = `<b>${j.name}</b>${j.testKey ? `<kbd>${j.testKey.toUpperCase()}</kbd>` : ""}`;
+  btn.addEventListener("click", () => {
+    if (!loopStarted) {
+      setStatus("請先開啟鏡頭。");
+      return;
+    }
+    activateJutsu(j);
   });
+  body.append(btn);
+}
+
+// Filter the archive buttons by name; matching groups open while searching.
+function filterDemo(query) {
+  const q = query.trim();
+  for (const group of $("archiveButtons").querySelectorAll(".element-group")) {
+    let shown = 0;
+    for (const btn of group.querySelectorAll("button")) {
+      const hit = !q || btn.dataset.name.includes(q);
+      btn.hidden = !hit;
+      shown += hit;
+    }
+    group.hidden = !shown;
+    group.open = Boolean(q) && shown > 0;
+  }
 }
 
 function renderGuide() {
@@ -973,11 +1067,20 @@ function renderGuide() {
     section.className = "jutsu";
     section.dataset.jutsu = j.id;
     const order = j.sequence.map((id) => SEALS.find((s) => s.id === id).kanji).join(" → ");
-    section.innerHTML = `<summary><h3>${j.name}</h3><span class="order">${order}</span></summary><div class="cards"></div>`;
+    const notes = [
+      j.sameAs && `結印和「${j.sameAs}」相同，只能用示範按鈕發動。`,
+      j.sealNote,
+    ].filter(Boolean).map((n) => `<p class="seal-note">${n}</p>`).join("");
+    section.innerHTML = `<summary><h3>${j.name}</h3><span class="order">${order}</span></summary>${notes}<div class="cards"></div>`;
     container.append(section);
+    // Cards (and their pictures) are only built when the entry is opened.
     const cards = section.querySelector(".cards");
-    j.sequence.forEach((id, i) => cards.append(renderCard(id, i)));
-  });
+    section.addEventListener("toggle", () => {
+      if (!section.open || cards.childElementCount) return;
+      j.sequence.forEach((id, i) => cards.append(renderCard(id, i)));
+      renderSequence();
+    });
+  }, (j) => j.sequence.length > 0);
   renderSequence();
 }
 
@@ -1134,6 +1237,7 @@ function loop() {
   fireball.draw(now);
   kirin.draw(now);
   earthWall.draw(now);
+  generic.draw(now);
   vacuum.draw(now);
   summoning.draw(now);
 }
@@ -1206,6 +1310,7 @@ renderGuide();
 renderTrainButtons();
 
 $("startBtn").addEventListener("click", start);
+$("jutsuSearch").addEventListener("input", (e) => filterDemo(e.target.value));
 $("clearBtn").addEventListener("click", () => {
   if (!confirm("確定要清除所有錄好的手印樣本嗎？")) return;
   samples = [];

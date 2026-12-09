@@ -103,9 +103,12 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
   const gctx = glow.getContext("2d");
   const state = { active: false, startedAt: 0, until: 0, clouds: [], bolts: [], struck: new Set(), target: null, qilin: null, qilinAt: 0 };
 
-  function activate() {
+  // Options: qilin (false for plain lightning strikes), strikes (how many).
+  function activate({ qilin = true, strikes = STRIKES.length } = {}) {
     const now = performance.now();
     Object.assign(state, {
+      withQilin: qilin,
+      strikes: STRIKES.slice(0, strikes).map((s, i) => (qilin || i ? s : { ...s, at: 1300 })),
       active: true,
       startedAt: now,
       until: now + DURATION_MS,
@@ -211,7 +214,7 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
     const scale = H / 720;
 
     // Strikes land on the target as it is at that moment.
-    for (const [i, s] of STRIKES.entries()) {
+    for (const [i, s] of state.strikes.entries()) {
       if (t >= s.at && !state.struck.has(i)) {
         state.struck.add(i);
         const target = getTarget();
@@ -222,7 +225,7 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
     }
     state.bolts = state.bolts.filter((b) => now - b.born < b.life);
     // Lightning flickering inside the clouds while the storm builds.
-    if (t < STRIKES[0].at && Math.random() < 0.08) {
+    if (t < state.strikes[0].at && Math.random() < 0.08) {
       state.clouds[Math.floor(Math.random() * state.clouds.length)].lit = 0.8 + Math.random() * 0.2;
     }
 
@@ -242,7 +245,7 @@ export function createKirin({ canvas, ctx, getTarget, onStrike, onEnd }) {
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
-    const showQilin = t >= FORM_FROM && t < LAND_AT;
+    const showQilin = state.withQilin && t >= FORM_FROM && t < LAND_AT;
     const pose = showQilin ? qilinPose(t, W, H) : null;
     const qilin = pose ? qilinBolts(pose, now) : null;
     const qilinAlpha = pose ? pose.alpha * (Math.random() < 0.9 ? 1 : 0.5) : 0;

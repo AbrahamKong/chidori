@@ -12,7 +12,14 @@ const CRUMBLE_FROM = 4000;
 
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
 
-function paintWall(w, h) {
+// Base gradient and stone tint per material.
+const MATERIALS = {
+  earth: { top: "#8a7d6b", bottom: "#4d4337", tone: [20, 8, -10] },
+  sand: { top: "#d6bf8e", bottom: "#9c7f4c", tone: [60, 40, 0] },
+  mud: { top: "#6e5a42", bottom: "#3a2c1d", tone: [0, -10, -25] },
+};
+
+function paintWall(w, h, material = MATERIALS.earth) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -30,8 +37,8 @@ function paintWall(w, h) {
   g.clip();
 
   const base = g.createLinearGradient(0, 0, 0, h);
-  base.addColorStop(0, "#8a7d6b");
-  base.addColorStop(1, "#4d4337");
+  base.addColorStop(0, material.top);
+  base.addColorStop(1, material.bottom);
   g.fillStyle = base;
   g.fillRect(0, 0, w, h);
 
@@ -43,7 +50,8 @@ function paintWall(w, h) {
     while (x < w) {
       const sw = w * (0.08 + Math.random() * 0.1);
       const shade = 90 + Math.random() * 50;
-      const tone = `rgb(${shade + 20}, ${shade + 8}, ${shade - 10})`;
+      const [tr, tg, tb] = material.tone;
+      const tone = `rgb(${shade + tr}, ${shade + tg}, ${shade + tb})`;
       g.fillStyle = tone;
       g.beginPath();
       g.roundRect(x + 2, y + 2, sw - 4, rowH - 4, Math.min(sw, rowH) * 0.25);
@@ -90,15 +98,19 @@ function paintWall(w, h) {
 export function createEarthWall({ canvas, ctx, onRise, onCrumble, onEnd }) {
   const state = { active: false, startedAt: 0, until: 0, lastAt: 0, wall: null, dust: [], debris: [], crumbled: false };
 
-  function activate() {
+  // Options: material (earth, sand, mud) and size: "wall", "low" (a waist
+  // high barrier) or "huge" (a great wall filling the frame).
+  function activate({ material = "earth", size = "wall" } = {}) {
     const now = performance.now();
     const W = canvas.width, H = canvas.height;
+    const dims = { wall: [0.8, 0.6], low: [0.7, 0.32], huge: [1.05, 0.9] }[size] || [0.8, 0.6];
     Object.assign(state, {
+      dims,
       active: true,
       startedAt: now,
       until: now + DURATION_MS,
       lastAt: now,
-      wall: paintWall(Math.round(W * 0.8), Math.round(H * 0.6)),
+      wall: paintWall(Math.round(W * dims[0]), Math.round(H * dims[1]), MATERIALS[material] || MATERIALS.earth),
       dust: [],
       debris: [],
       crumbled: false,
@@ -128,7 +140,7 @@ export function createEarthWall({ canvas, ctx, onRise, onCrumble, onEnd }) {
     const dt = Math.min(0.05, (now - state.lastAt) / 1000);
     state.lastAt = now;
     const wall = state.wall;
-    const ww = W * 0.8, wh = H * 0.6;
+    const ww = W * state.dims[0], wh = H * state.dims[1];
 
     // Rise fast with a little overshoot; sink and fade when it crumbles.
     const rise = clamp01(t / RISE_MS);

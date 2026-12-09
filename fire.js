@@ -3,6 +3,10 @@
 // - phoenix: 火遁‧鳳仙花火, a fan of small fireballs spat out one after another.
 // - dragons: 火遁‧火龍炎彈, three fire dragons writhing out ahead, left and right.
 // - water: 水遁‧水亂波, a gushing torrent of water that spreads and falls.
+// - jet: a long stream with no fireball, for the many "breathe out fire /
+//   water / ash" jutsu.
+// Options: palette (fire, blueFire, lava, water, steam, ash, mud, oil, acid,
+// sand), scale (size of everything), and count (fireballs or dragons).
 //
 // Each flame particle has a depth: 0 at the mouth, 1 at the camera. Projected
 // with perspective, particles grow and spread as they come closer, so the fire
@@ -11,7 +15,7 @@
 // light. The mouth comes from MediaPipe face detection; without it the fire
 // starts a little above the middle of the frame.
 
-const DURATION_MS = { fireball: 6500, phoenix: 4600, dragons: 5200, water: 5000 };
+const DURATION_MS = { fireball: 6500, phoenix: 4600, dragons: 5200, water: 5000, jet: 4600 };
 const DRAGONS_UNTIL_MS = 3800;
 const WATER_UNTIL_MS = 3600;
 const PHOENIX_BALLS = 7;
@@ -64,8 +68,32 @@ const WATER = {
   deep: variants("rgba(60, 130, 225, 0.75)", "rgba(20, 70, 170, 0.28)"),
 };
 
-function spriteFor(heat, variant, mode) {
-  if (mode === "water") {
+// Three-tone sprite sets for the other palettes: fresh, middle, spent.
+const TONES = {
+  blueFire: [[230, 242, 255], [90, 150, 255], [30, 50, 190]],
+  lava: [[255, 240, 170], [255, 110, 20], [140, 20, 0]],
+  steam: [[255, 255, 255], [225, 228, 235], [170, 175, 185]],
+  ash: [[160, 155, 150], [100, 96, 92], [50, 48, 46]],
+  mud: [[160, 130, 95], [105, 82, 55], [60, 44, 28]],
+  oil: [[90, 80, 68], [40, 34, 28], [10, 8, 6]],
+  acid: [[230, 255, 200], [150, 220, 60], [70, 130, 20]],
+  sand: [[245, 228, 188], [210, 175, 112], [150, 115, 60]],
+};
+const toneSprites = new Map();
+function tonesFor(name) {
+  if (!toneSprites.has(name)) {
+    const rgb = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+    toneSprites.set(name, TONES[name].map((c, i) => variants(rgb(c, 0.85 - i * 0.05), rgb(TONES[name][Math.min(2, i + 1)], 0.3))));
+  }
+  return toneSprites.get(name);
+}
+
+function spriteFor(heat, variant, mode, palette) {
+  if (palette && palette !== "fire" && palette !== "water" && TONES[palette]) {
+    const [fresh, middle, spent] = tonesFor(palette);
+    return (heat > 0.66 ? fresh : heat > 0.33 ? middle : spent)[variant];
+  }
+  if (mode === "water" || palette === "water") {
     const list = heat > 0.7 ? WATER.foam : variant % 2 ? WATER.blue : WATER.deep;
     return list[variant];
   }
@@ -87,15 +115,19 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     smoke: [],
   };
 
-  function activate(mode = "fireball") {
+  function activate(mode = "fireball", opts = {}) {
     const now = performance.now();
     const duration = DURATION_MS[mode] || DURATION_MS.fireball;
+    const balls = opts.count || PHOENIX_BALLS;
+    const dragons = opts.count || 3;
     Object.assign(state, {
       active: true, mode, duration, startedAt: now, until: now + duration, lastAt: now, flames: [], smoke: [],
+      palette: opts.palette || (mode === "water" ? "water" : "fire"),
+      scale: opts.scale || 1,
       // Phoenix Flower: fireballs fanned out left to right, each flying out
       // toward the camera on its own arc.
-      balls: Array.from({ length: PHOENIX_BALLS }, (_, i) => {
-        const a = (i / (PHOENIX_BALLS - 1) - 0.5) * 2.2 + (Math.random() - 0.5) * 0.2;
+      balls: Array.from({ length: balls }, (_, i) => {
+        const a = (i / Math.max(1, balls - 1) - 0.5) * 2.2 + (Math.random() - 0.5) * 0.2;
         return {
           lx: 0, ly: 0, z: 0,
           vx: Math.sin(a) * 1.5, vy: -0.25 + Math.random() * 0.3, vz: 0.22 + Math.random() * 0.1,
@@ -104,9 +136,10 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
       }),
       // Fire Dragon Flame Bullet: three dragon heads, ahead, left and right,
       // each snaking along a wave as it flies out.
-      dragons: [-1.3, 0, 1.3].map((vx, i) => ({
-        lx: 0, ly: 0, z: 0, vx, vz: vx ? 0.16 : 0.24, phase: i * 2.1,
-      })),
+      dragons: Array.from({ length: dragons }, (_, i) => {
+        const vx = dragons === 1 ? 0 : (i / (dragons - 1) - 0.5) * 2.6;
+        return { lx: 0, ly: 0, z: 0, vx, vz: vx ? 0.16 : 0.24, phase: i * 2.1 };
+      }),
     });
   }
 
@@ -142,6 +175,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
 
   function emit(lx, ly, z, vz, spread, size, life) {
     if (state.flames.length >= MAX_FLAMES) return;
+    size *= state.scale;
     state.flames.push({
       lx, ly, z, vz,
       vx: (Math.random() - 0.5) * spread,
@@ -205,7 +239,21 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     }
   }
 
+  // A long stream with no ball: breathing out fire, water, ash or mud.
+  function spawnJet(t, dt) {
+    if (t > JET_UNTIL_MS - 400) return;
+    const wide = state.scale > 1.4;
+    for (let i = 0; i < Math.round(900 * dt * Math.min(2, state.scale)); i++) {
+      emit((Math.random() - 0.5) * (wide ? 0.4 : 0.12), (Math.random() - 0.5) * (wide ? 0.3 : 0.1), 0,
+        0.45 + Math.random() * 0.25, wide ? 1.2 : 0.4, 0.06 + Math.random() * 0.06, 0.8 + Math.random() * 0.5);
+    }
+  }
+
   function spawn(t, dt) {
+    if (state.mode === "jet") {
+      spawnJet(t, dt);
+      return;
+    }
     if (state.mode === "phoenix") {
       spawnPhoenix(t, dt);
       return;
@@ -230,7 +278,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
       // The fireball: a churning mass that rolls toward the camera.
       const k = easeInOut(clamp01((t - BALL_FROM_MS) / (JET_UNTIL_MS - BALL_FROM_MS)));
       const zBall = 0.2 + 0.4 * k;
-      const radius = 0.45 + 0.5 * k;
+      const radius = (0.45 + 0.5 * k) * Math.sqrt(state.scale);
       const n = Math.round(700 * dt);
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -243,13 +291,14 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
 
   function step(dt, t) {
     const alive = [];
-    const water = state.mode === "water";
+    const water = state.mode === "water" || state.palette === "water";
+    const heavy = ["mud", "oil", "acid", "sand"].includes(state.palette);
     for (const p of state.flames) {
       p.age += dt;
       if (p.age >= p.life || p.z >= MAX_DEPTH) {
         // Cooling flames leave smoke behind.
         const smokeChance = state.mode === "dragons" ? 0.025 : 0.08;
-        if (!water && p.age >= p.life && Math.random() < smokeChance && state.smoke.length < MAX_SMOKE) {
+        if (!water && !heavy && p.age >= p.life && Math.random() < smokeChance && state.smoke.length < MAX_SMOKE) {
           state.smoke.push({ ...p, age: 0, life: 1.6 + Math.random(), size: p.size * 1.6 });
         }
         continue;
@@ -259,7 +308,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
       const lift = Math.cos(p.seed * 1.3 + t * 0.005 + p.lx * 6) * 0.6;
       p.vx += swirl * dt * (water ? 0.3 : 1);
       // Hot air rises; water falls.
-      p.vy += water ? (lift * 0.2 + 0.45) * dt : (lift - 0.9) * dt;
+      p.vy += water || heavy ? (lift * 0.2 + 0.45) * dt : (lift - 0.9) * dt;
       p.lx += p.vx * dt;
       p.ly += p.vy * dt;
       p.z += p.vz * dt;
@@ -300,10 +349,13 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
 
     // Warm light on the whole scene (cool for water).
     const heat = clamp01(t / 600) * fade;
-    const water = state.mode === "water";
+    const water = state.mode === "water" || state.palette === "water";
+    const glows = ["fire", "blueFire", "lava"].includes(state.palette);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = water ? `rgba(40, 110, 220, ${0.1 * heat})` : `rgba(255, 110, 20, ${0.16 * heat})`;
+    ctx.fillStyle = water ? `rgba(40, 110, 220, ${0.1 * heat})`
+      : state.palette === "blueFire" ? `rgba(40, 90, 255, ${0.14 * heat})`
+      : glows ? `rgba(255, 110, 20, ${0.16 * heat})` : `rgba(0, 0, 0, 0)`;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
@@ -335,7 +387,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
       const life = p.age / p.life;
       const near = 1 - clamp01((p.z - MAX_DEPTH * 0.6) / (MAX_DEPTH * 0.4));
       lctx.globalAlpha = Math.min(1, (1 - life) * 1.8) * Math.min(1, p.age * 12) * (0.35 + 0.65 * near);
-      lctx.drawImage(spriteFor(1 - life, p.variant, state.mode), q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+      lctx.drawImage(spriteFor(1 - life, p.variant, state.mode, state.palette), q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
     }
 
     // Composite: the flames as they are, then a soft blurred copy added as glow.
@@ -345,7 +397,7 @@ export function createFireball({ canvas, ctx, video, getFaceDetector, onEnd }) {
     if (supportsFilter) {
       ctx.globalCompositeOperation = "lighter";
       ctx.filter = `blur(${Math.round(H / 24)}px)`;
-      ctx.globalAlpha = (water ? 0.18 : 0.35) * fade;
+      ctx.globalAlpha = (water ? 0.18 : glows ? 0.35 : 0.08) * fade;
       ctx.drawImage(layer, 0, 0, W, H);
       ctx.filter = "none";
     }

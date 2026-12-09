@@ -12,6 +12,15 @@ const DURATION_MS = 10000;
 const CRACKLE_BOLTS = 14;
 const FINGERTIPS = [4, 8, 12, 16, 20];
 
+// Bolt, sheath and glow colors: classic blue, 黑斑差's black lightning, and
+// 紫電's purple.
+const COLORS = {
+  blue: { glow: [90, 160, 255], sheath: [170, 210, 255], core: [255, 255, 255], ambient: [80, 140, 255], heart: [225, 240, 255] },
+  black: { glow: [60, 50, 110], sheath: [40, 35, 60], core: [215, 215, 235], ambient: [40, 30, 80], heart: [120, 110, 150] },
+  purple: { glow: [170, 90, 255], sheath: [215, 170, 255], core: [255, 245, 255], ambient: [150, 80, 255], heart: [240, 220, 255] },
+};
+const rgb = (c, a = 1) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+
 const supportsFilter = typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype;
 
 // Midpoint displacement: split each segment and push its midpoint sideways,
@@ -82,9 +91,14 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
     last: null,
   };
 
-  function activate() {
+  // Options: color (blue, black, purple) and spear (long bolts thrusting
+  // out from the hand, for 千鳥銳槍 and the like).
+  function activate({ color = "blue", spear = false } = {}) {
     const now = performance.now();
-    Object.assign(state, { active: true, startedAt: now, until: now + DURATION_MS, hasAnchor: false, bolts: [], sparks: [], last: null });
+    Object.assign(state, {
+      active: true, startedAt: now, until: now + DURATION_MS, hasAnchor: false, bolts: [], sparks: [], last: null,
+      colors: COLORS[color] || COLORS.blue, spear,
+    });
   }
 
   const toPx = (p) => ({ x: p.x * canvas.width, y: p.y * canvas.height });
@@ -136,6 +150,14 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
       const tip = state.tips[Math.floor(Math.random() * state.tips.length)];
       const bolt = makeBolt({ x: 0, y: 0 }, { x: tip.x - state.x, y: tip.y - state.y },
         { width: 1.2, life: 60 + Math.random() * 80 });
+      bolt.kind = "reach";
+      state.bolts.push(bolt);
+    }
+    // A spear: long bolts thrust up and out from the hand.
+    if (state.spear && Math.random() < 0.5) {
+      const ang = -Math.PI / 2 + 0.5 + (Math.random() - 0.5) * 0.2;
+      const len = s * (5 + Math.random() * 2);
+      const bolt = makeBolt({ x: 0, y: 0 }, { x: Math.cos(ang) * len, y: Math.sin(ang) * len }, { width: 1.8, life: 90, branches: false });
       bolt.kind = "reach";
       state.bolts.push(bolt);
     }
@@ -198,8 +220,8 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter";
     const ambient = ctx.createRadialGradient(x, y, 0, x, y, s * 5);
-    ambient.addColorStop(0, `rgba(80, 140, 255, ${0.35 * flicker})`);
-    ambient.addColorStop(1, "rgba(30, 60, 200, 0)");
+    ambient.addColorStop(0, rgb(state.colors.ambient, 0.35 * flicker));
+    ambient.addColorStop(1, rgb(state.colors.ambient, 0));
     ctx.fillStyle = ambient;
     ctx.fillRect(0, 0, W, H);
     if (Math.random() < 0.03) {
@@ -222,12 +244,12 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
     for (const b of state.bolts) {
       const age = (now - b.born) / b.life;
       gctx.globalAlpha = Math.max(0, 1 - age * age) * flicker;
-      strokeSegs(gctx, b.segs, 5 * scale, "rgb(90, 160, 255)");
+      strokeSegs(gctx, b.segs, 5 * scale, rgb(state.colors.glow));
     }
     gctx.globalAlpha = flicker;
     const coreGlow = gctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.2);
-    coreGlow.addColorStop(0, "rgba(200, 225, 255, 1)");
-    coreGlow.addColorStop(1, "rgba(60, 120, 255, 0)");
+    coreGlow.addColorStop(0, rgb(state.colors.heart));
+    coreGlow.addColorStop(1, rgb(state.colors.glow, 0));
     gctx.fillStyle = coreGlow;
     gctx.beginPath();
     gctx.arc(0, 0, s * 1.2, 0, Math.PI * 2);
@@ -248,16 +270,20 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
       ctx.globalAlpha = 1;
     }
 
-    // Crisp bolts on top: a pale blue sheath around a white-hot core.
+    // Crisp bolts on top: a pale sheath around a white-hot core. A dark
+    // sheath (black lightning) is painted on rather than added as light.
     ctx.translate(x, y);
     ctx.lineCap = ctx.lineJoin = "round";
+    const darkSheath = state.colors === COLORS.black;
     for (const b of state.bolts) {
       const age = (now - b.born) / b.life;
       const a = Math.max(0, 1 - age * age) * flicker;
-      ctx.globalAlpha = a * 0.6;
-      strokeSegs(ctx, b.segs, 2 * scale, "rgb(170, 210, 255)");
+      ctx.globalAlpha = a * (darkSheath ? 0.9 : 0.6);
+      ctx.globalCompositeOperation = darkSheath ? "source-over" : "lighter";
+      strokeSegs(ctx, b.segs, (darkSheath ? 3 : 2) * scale, rgb(state.colors.sheath));
+      ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = a;
-      strokeSegs(ctx, b.segs, 0.9 * scale, "rgb(255, 255, 255)");
+      strokeSegs(ctx, b.segs, 0.9 * scale, rgb(state.colors.core));
     }
 
     // White-hot core about as wide as the palm.
@@ -265,8 +291,8 @@ export function createChidori({ canvas, ctx, getHands, onEnd }) {
     const r = s * 0.5 * (0.95 + Math.random() * 0.1);
     const core = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
     core.addColorStop(0, `rgba(255, 255, 255, ${fade})`);
-    core.addColorStop(0.6, `rgba(225, 240, 255, ${0.9 * fade})`);
-    core.addColorStop(1, "rgba(120, 180, 255, 0)");
+    core.addColorStop(0.6, rgb(state.colors.heart, 0.9 * fade));
+    core.addColorStop(1, rgb(state.colors.glow, 0));
     ctx.fillStyle = core;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);

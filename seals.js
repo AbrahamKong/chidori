@@ -417,4 +417,22 @@ const dog = svg("dog", [
   ].join("")),
 ]);
 
-export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm, twoPalms, rat, dragon, bird, dog };
+// 合掌 Prayer: both palms pressed flat together, fingers straight up, as in
+// prayer; seen from the front the hands are edge-on, thumbs toward the viewer.
+const prayer = svg("prayer", [
+  lowArms,
+  layer("prayer", [
+    finger(142, 170, LEN.middle, -1, { w: 13 }),
+    finger(158, 170, LEN.middle, 1, { w: 13 }),
+    finger(146, 172, LEN.index, -2, { w: 13 }),
+    finger(154, 172, LEN.index, 2, { w: 13 }),
+    handBack(100, 162, 50, 66),
+    handBack(150, 162, 50, 66),
+  ].join("")),
+  layer("prayer", [
+    thumb(145, 186, 40, -6, { w: 16 }),
+    thumb(155, 186, 40, 6, { w: 16 }),
+  ].join("")),
+]);
+
+export const SEAL_ART = { ox, hare, monkey, cross, tiger, snake, ram, horse, boar, palm, twoPalms, rat, dragon, bird, dog, prayer };

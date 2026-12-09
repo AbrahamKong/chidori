@@ -19,15 +19,20 @@ const clamp01 = (n) => Math.max(0, Math.min(1, n));
 export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, onEnd }) {
   const person = document.createElement("canvas");
   const pctx = person.getContext("2d");
+  const tinted = document.createElement("canvas");
+  const tctx = tinted.getContext("2d");
   const mask = document.createElement("canvas");
   const mctx = mask.getContext("2d");
   let maskImage = null;
   let hasMask = false;
   const state = { active: false, startedAt: 0, until: 0, puffs: [], entered: new Set(), exited: new Set(), transforms: [] };
 
-  function activate() {
+  // tint: an "r, g, b" color washed over the clones (water, rock, lightning
+  // clones), or none for ordinary shadow clones.
+  function activate({ tint = null } = {}) {
     const now = performance.now();
     Object.assign(state, {
+      tint,
       active: true,
       startedAt: now,
       until: now + DURATION_MS,
@@ -81,6 +86,18 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
       pctx.drawImage(mask, 0, 0, W, H);
     }
     pctx.restore();
+    if (state.tint) {
+      // Tinting a copy keeps the real signer, drawn from \`person\` too, as is.
+      if (tinted.width !== W || tinted.height !== H) {
+        tinted.width = W;
+        tinted.height = H;
+      }
+      tctx.globalCompositeOperation = "copy";
+      tctx.drawImage(person, 0, 0);
+      tctx.globalCompositeOperation = "source-atop";
+      tctx.fillStyle = `rgba(${state.tint}, 0.55)`;
+      tctx.fillRect(0, 0, W, H);
+    }
   }
 
   function spawnPuff(cx, cy, size) {
@@ -159,7 +176,7 @@ export function createShadowClone({ canvas, ctx, video, getSegmenter, onPoof, on
       ctx.save();
       // Without a segmentation mask the whole frame is copied, so keep it faint.
       ctx.globalAlpha = alpha * (hasMask ? 1 : 0.4);
-      ctx.drawImage(person, p.x, p.y, p.w, p.h);
+      ctx.drawImage(state.tint ? tinted : person, p.x, p.y, p.w, p.h);
       ctx.restore();
     });
 

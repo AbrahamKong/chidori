@@ -53,7 +53,7 @@
   <aside id="panel">
     <details class="section" open>
       <summary><h2>忍術示範</h2></summary>
-      <p class="hint">不用結印，按一下就能直接看特效。</p>
+      <p class="hint">不用結印，按一下就能直接看特效。沒有結印的忍術只能從這裡發動。</p>
       <div id="demoButtons"></div>
     </details>
 
@@ -79,6 +79,13 @@
       <summary><h2>設定</h2></summary>
       <label class="check"><input type="checkbox" id="showSkeleton" checked> 顯示手部骨架</label>
       <label class="check"><input type="checkbox" id="soundOn" checked> 音效</label>
+    </details>
+
+    <details class="section">
+      <summary><h2>忍術檔案庫</h2></summary>
+      <p class="hint">維基百科忍術列表上的其他忍術，用通用特效呈現，只能用按鈕發動。</p>
+      <input id="jutsuSearch" type="search" placeholder="搜尋忍術，例如：水遁、螺旋、鮫" autocomplete="off">
+      <div id="archiveButtons"></div>
     </details>
     <p id="status"></p>
   </aside>

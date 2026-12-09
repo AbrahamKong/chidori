@@ -1,126 +1,101 @@
-# 忍術 Ninjutsu
+# Ninjutsu 忍術
 
-用網路攝影機偵測手勢，結出火影忍者的手印就能發動忍術：
+Make Naruto hand seals in front of your webcam to cast jutsu. 用網路攝影機偵測手勢，結出火影忍者的手印就能發動忍術。
 
-| 忍術 | 結印 | 特效 |
-|---|---|---|
-| 千鳥 | 丑 → 卯 → 申 | 手上出現藍白閃電，跟著右手移動 |
-| 影分身之術 | 十字印 | 冒出煙霧，左右出現四個會跟著你動的分身 |
-| 豪火球之術 | 巳 → 未 → 申 → 亥 → 午 → 寅 | 從嘴巴噴出火焰，變成一顆巨大火球 |
-| 螺旋丸 | 單手張開手掌（不用結印） | 掌心上出現一顆高速旋轉的藍色查克拉球 |
-| 超大玉螺旋丸 | 雙手張開手掌 | 雙手之間出現一顆巨大的螺旋丸 |
-| 螺旋多連丸 | 十字印 → 單手張開 | 影分身出現，每個分身手上都有一顆螺旋丸 |
-| 行星螺旋丸 | 十字印 → 雙手張開 | 一顆大螺旋丸，外面有三顆小螺旋丸繞著轉 |
-| 風遁・螺旋手裏劍 | 午 → 單手張開 | 螺旋丸外圍長出四片高速旋轉的風刃，伴隨尖銳的風聲 |
-| 尾獸玉螺旋手裏劍 | 午 → 雙手張開 | 黑紫色的尾獸玉核心，外面是燃燒般的橘色風刃 |
-| 七彩螺旋丸 | 卯 → 單手張開 | 顏色不斷變換的彩虹螺旋丸 |
-| 仙法・磁遁螺旋丸 | 亥 → 單手張開 | 純白的球上布滿守鶴的黑色紋路，會跟著球一起轉，周圍飄著幾顆黑色圓球 |
-| 灼遁・光輪疾風漆黑矢零式 | 丑 → 卯 → 申 → 午 → 雙手張開 | 鳴人與佐助的組合忍術：黑色漩渦核心包著加具土命的黑色火焰，會自動射出去，火焰像彗星尾巴一樣拖在後面 |
-| 仙法・超尾獸螺旋手裏劍 | 十字印 → 午 → 雙手張開 | 九隻尾獸各一顆、九種顏色的螺旋手裏劍排成弧形，一起射出去 |
-| 火遁‧鳳仙花火 | 子 → 寅 → 戌 → 丑 → 卯 → 寅 | 從嘴巴呈扇形接連噴出七顆小火球 |
-| 火遁‧火龍炎彈 | 未 → 午 → 巳 → 辰 → 子 → 丑 → 寅 | 吐出的火焰分成三條火龍，往前、左、右蜿蜒衝出去 |
-| 水遁‧水亂波 | 辰 → 丑 → 卯 | 從嘴巴噴出大量的水，往前衝、往兩旁散開 |
-| 風遁·真空玉 | 子 → 卯 → 戌 | 接連吐出好幾顆壓縮空氣彈，看得到背景被扭曲，碰到鏡頭時炸開 |
-| 土遁·土流壁 | 辰 → 未 | 地面隆起一道岩石牆擋在你面前，揚起沙塵，最後崩落 |
-| 通靈之術 | 亥 → 戌 → 酉 → 申 → 未 | 地上出現通靈陣，「砰」一聲爆出煙霧，召喚出一隻戴著忍者護額的博美狗，會歪頭、搖尾巴、眨眼，還會「汪！」 |
-| 雷遁・麒麟 | 辰 → 丑 → 卯 → 申 | 烏雲聚集，一隻由雷電構成的麒麟從雲中出現，俯衝撞向你，化成巨大的落雷 |
+**Play online 線上玩：<https://abrahamkong.github.io/chidori/>**
 
-右邊的忍術列表依屬性分組：火遁、水遁、風遁、雷遁、土遁、螺旋丸系列、其他忍術，每一組都可以展開或收起。新的忍術和結印順序參考維基百科的忍術列表。
+Hand tracking uses [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) and runs entirely in your browser; camera video is never uploaded. 全部在瀏覽器裡執行，鏡頭影像不會上傳。
 
-螺旋丸系列在原作裡都不用結印，這裡用手勢組合來區分。
+## Jutsu 忍術
 
-- 同一個手印同時完成好幾個忍術時，**手印最多的優先**。例如比完「十字印 → 單手張開」會發動螺旋多連丸，而不是一般的螺旋丸。
-- 如果比完的手印也是更長組合的開頭，會**等 1.6 秒**看你是否繼續比，沒有才發動。每接上一個手印就重新計時，接不上就立刻發動。
-  - 十字印（影分身之術）是螺旋多連丸、行星螺旋丸、超尾獸螺旋手裏劍的開頭。
-  - 丑 → 卯 → 申（千鳥）是灼遁・光輪疾風漆黑矢零式的開頭。
+The side panel lists about 25 featured jutsu, grouped by element (Fire 火遁, Water 水遁, Wind 風遁, Lightning 雷遁, Earth 土遁, the Rasengan family 螺旋丸系列, and others 其他忍術), each with its own hand-built effect, for example:
 
-**丟出螺旋丸**：螺旋丸系列發動後，等球成形（約 1 秒），**手快速揮出去**，球就會往那個方向飛；**手往鏡頭推**，球會朝你飛過來。飛一下之後會爆炸。按空白鍵也可以直接丟。灼遁和超尾獸螺旋手裏劍會自己射出去。
+- Chidori 千鳥, Lightning Style: Kirin 雷遁・麒麟
+- Fire Style: Fireball Jutsu 火遁・豪火球之術, Phoenix Flower 火遁‧鳳仙花火, Fire Dragon Flame Bullet 火遁‧火龍炎彈
+- Water Style: Water Wave 水遁‧水亂波, Hidden Mist 水遁‧霧隱之術, Water Shark Bullet 水遁‧水鮫彈
+- Wind Style: Vacuum Sphere 風遁·真空玉, Earth Style: Earth Flow Wall 土遁·土流壁
+- Rasengan 螺旋丸 and its branches, from Rasenshuriken 風遁・螺旋手裏劍 to Scorch Release: Halo Hurricane Jet Black Arrow Style Zero 灼遁・光輪疾風漆黑矢零式
+- Shadow Clone 影分身之術, Summoning 通靈之術, Reanimation 穢土轉生
 
-手部追蹤用的是 [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)，全部在瀏覽器裡執行，鏡頭影像不會上傳。
+The **Archive 忍術檔案庫** at the bottom of the panel holds about 220 more jutsu from the Wikipedia jutsu list, drawn with shared effect styles (breath, orbs, tornadoes, explosions, projectiles, spikes, walls, fog, rain, beams, body effects, quakes, domes, floods and gusts). They fire from their buttons only. 檔案庫的忍術只能用按鈕發動。
 
-## 怎麼開啟
+### Signing rules 結印規則
 
-### 方法一：線上版（任何電腦都能用，最簡單）
+- **Longest wins 最長的優先**: when one seal finishes several jutsu, the one with the most seals fires, e.g. 十字印 → 單手張開 is Rasengan Barrage 螺旋多連丸, not plain Rasengan.
+- **Waiting for more 等待下一個手印**: if a finished sequence also starts a longer one, it waits 1.6 s for the next seal; each matching seal restarts the wait, and a seal that breaks the chain fires it at once.
+- **Rasengan needs no seals 螺旋丸不用結印**: the Rasengan family uses hand poses (one or two open palms) and combinations instead.
+- **Throwing a Rasengan 丟出螺旋丸**: once the ball forms, swing your hand fast or push it at the camera to throw it; Space throws it too. 手快速揮出去，或往鏡頭推，就能丟出去。
 
-1. 用 Chrome 打開 <https://abrahamkong.github.io/chidori/>。
-2. 按「開啟鏡頭」，瀏覽器問能不能使用鏡頭時按「允許」。
+## Quick start 怎麼開啟
 
-線上版的結印教學顯示的是示意圖，不是漫畫原圖。想看漫畫原圖，請用方法二。
+### Option 1: Online 線上版
 
-### 方法二：在自己電腦上執行（可以顯示漫畫原圖）
+1. Open <https://abrahamkong.github.io/chidori/> in Chrome. 用 Chrome 打開網址。
+2. Press 開啟鏡頭 and allow camera access. 按「開啟鏡頭」，允許瀏覽器使用鏡頭。
 
-需要先裝好 `git` 和 `python3`。Mac 第一次在終端機輸入 `git` 時，系統會提示安裝開發者工具，裝完兩個都有了。
+The online version shows drawn seal diagrams. To see the manga reference pictures, run it locally (Option 2). 線上版顯示示意圖；想看漫畫原圖請用方法二。
 
-1. **下載專案**：打開終端機，輸入：
+### Option 2: On your computer 在自己電腦上執行
+
+You need `git` and `python3`. On a Mac, typing `git` in Terminal the first time offers to install the developer tools, which include both. 需要先裝好 `git` 和 `python3`。
+
+1. **Download 下載專案**:
 
    ```sh
    git clone https://github.com/AbrahamKong/chidori.git
    cd chidori
    ```
 
-2. **下載漫畫手印圖（可選，只有 repo 擁有者能用）**：手印圖放在私人 repo `hand-seals`，不會公開。在 `chidori` 資料夾裡執行：
+2. **Manga seal pictures (optional, owner only) 漫畫手印圖（可選，只有 repo 擁有者能用）**: they live in the private repo `hand-seals`. In the `chidori` folder:
 
    ```sh
    gh auth login
    git clone https://github.com/AbrahamKong/hand-seals.git "Hand Seals"
    ```
 
-   - `gh auth login` 是登入 GitHub，私人 repo 要登入才能下載。這台電腦已經登入過就可以跳過。
-   - 資料夾名稱一定要是 `Hand Seals`，`.gitignore` 已經排除它，圖片不會被推到這個公開的 repo。
-   - 之後要更新圖片，在 `Hand Seals` 資料夾裡執行 `git pull`。
-   - 沒下載也能玩，教學會改顯示示意圖。
+   - The folder must be named `Hand Seals`; it is gitignored, so the pictures never reach this public repo. 資料夾名稱一定要是 `Hand Seals`。
+   - Run `git pull` inside it to update the pictures. Without it, the drawn diagrams are shown instead.
 
-3. **啟動**：在 `chidori` 資料夾裡執行：
+3. **Start a local server 啟動**:
 
    ```sh
    python3 -m http.server 8000
    ```
 
-   看到 `Serving HTTP on ... port 8000` 就代表啟動了。**這個終端機視窗不要關**，要停止時按 `Ctrl + C`。
+   Keep this Terminal window open; press `Ctrl + C` to stop. 終端機視窗不要關。
 
-4. **打開網頁**：用 Chrome 開 <http://localhost:8000>。鏡頭只能在 HTTPS 或 `localhost` 使用，所以不能直接雙擊打開 `index.html`。
+4. **Open 打開網頁** <http://localhost:8000> in Chrome. The camera only works over HTTPS or `localhost`, so opening `index.html` directly will not work.
 
-5. **之後更新到最新版**：在 `chidori` 資料夾執行 `git pull`，再重新整理網頁。
+5. **Update 更新** with `git pull` in the `chidori` folder, then reload the page.
 
-**注意**：錄好的手印樣本存在各台電腦自己的瀏覽器裡，換一台電腦、換一個瀏覽器，或從線上版換到本機版，都要重新錄。
+Recorded seal samples are saved per browser, so a new computer or browser (or switching between online and local) needs new recordings. 錄好的樣本存在各自的瀏覽器裡。
 
-## 怎麼玩
+## How to play 怎麼玩
 
-1. 按「開啟鏡頭」，允許瀏覽器使用鏡頭。
-2. **先錄樣本**：按一下右邊的按鈕，或鍵盤上對應的按鍵（每個手印的按鍵寫在按鈕上）。倒數 3 秒後會自動錄 3 秒，這段時間雙手比好手印就好，不用按住任何東西。
-   - 每個手印建議錄 2～3 次，錄的時候手可以稍微移動、轉一下角度，辨識會比較穩。
-   - 也要按 `0` 錄一些「沒結印」的樣本，例如手放下、隨便揮手，才不會亂觸發。
-3. 依序結出忍術的手印，每個手印停留一下。畫面上方會顯示正在進行中的忍術和進度，全部完成就會發動。
-4. 右邊的「忍術示範」按鈕可以不結印直接看特效，鍵盤快速鍵寫在每個按鈕上。
+1. **Record samples 錄樣本**: press a seal's button (or its key, shown on the button). After a 3 s countdown it records for 3 s, so both hands are free. Record each seal 2-3 times, moving slightly, and also record some "no seal" samples with `0`. 每個手印錄 2～3 次，也要錄「沒結印」的樣本。
+2. **Sign 結印**: make the seals in order, holding each briefly. The top of the screen shows the jutsu in progress.
+3. **Demo 忍術示範**: the demo buttons cast any jutsu without signing.
 
-右邊的「結印教學」畫出每個手印，並標出下一個要比的手印。示意圖是照漫畫十二手印圖的姿勢重畫的，是從對面看的角度，跟鏡頭畫面左右相反。錄樣本時會自動拍一張你的手印照片放在教學卡片上當示範。
+The seal guide 結印教學 shows how to make each seal, drawn from the manga's twelve-seal chart as seen from the front (mirrored compared with the camera view), and marks the next seal to make. A photo of your own hands is saved on each card while you record.
 
-如果專案資料夾裡有 `Hand Seals` 資料夾（見上面「方法二」第 2 步），裡面有依十二生肖順序編號的手印圖（`1.png` 子 … `12.png` 亥），在本機執行時會改用這些圖。
+## How it works 原理
 
-樣本和示範照存在瀏覽器的 localStorage，重新整理也不會消失。按「清除樣本」可以重錄。
+- **Seal recognition 手印辨識**: 21 landmarks per hand, normalized across both hands, classified with k-nearest neighbors against your own samples, weighting finger straightness and the ring and little fingers so look-alike seals separate.
+- **Effects 特效**: drawn live on a canvas with bloom layers; sounds are synthesized with Web Audio. MediaPipe person segmentation cuts you out for clones and body effects, and face detection finds your mouth for breath jutsu.
 
-## 原理
+## Files 檔案
 
-- 每一格畫面取得兩隻手各 21 個關節座標，以兩手中心點和大小做正規化。
-- 用你錄的樣本做 k-近鄰（KNN）分類，判斷目前是哪個手印。因為是用你自己的樣本，姿勢只要每次比得一致就好，不用跟動畫一模一樣。
-- 同一個手印連續穩定幾格才算數，再用狀態機比對結印順序。
-- 特效都用 Canvas 即時畫出來，音效用 Web Audio 合成：
-  - 千鳥：每條閃電只閃幾格就消失、邊緣會爬動，再加上模糊的藍色光暈和照亮周圍的藍光。
-  - 影分身之術：用 MediaPipe 人像分割把你切出來，複製成四個分身。
-  - 螺旋丸：球裡的螺旋氣流畫在不同傾斜角度的軌道上高速旋轉，看起來像立體的球在轉。
-  - 豪火球之術：火焰粒子帶有深度，從嘴巴往鏡頭噴出，越近越大，再加上亂流、冷卻變色和黑煙。
+| File | Contents |
+|---|---|
+| `index.html`, `style.css` | Page and styles 頁面與樣式 |
+| `main.js` | Tracking, seal recognition, recording, jutsu list, sounds 手部追蹤、手印辨識、音效 |
+| `seals.js` | Seal diagrams (SVG) 手印示意圖 |
+| `chidori.js`, `kirin.js` | Lightning 雷遁 |
+| `fire.js` | Breath jutsu: fire, water, ash, mud 從嘴巴噴出的忍術 |
+| `rasengan.js` | Rasengan family 螺旋丸系列 |
+| `clone.js`, `summon.js`, `wind.js`, `earth.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall |
+| `generic.js` | Shared effect styles for the archive 檔案庫的通用特效 |
+| `jutsu-data.js` | Archive jutsu: names, seals, effect settings 檔案庫忍術資料 |
+| `tools/build-jutsu-data.py` | Builds `jutsu-data.js` from a saved copy of the Wikipedia list |
 
-## 檔案
-
-- `index.html`：頁面結構
-- `style.css`：樣式
-- `main.js`：手部追蹤、手印辨識、錄樣本、音效
-- `chidori.js`：千鳥特效
-- `rasengan.js`：螺旋丸和所有分支的特效
-- `summon.js`：通靈之術特效
-- `kirin.js`：雷遁・麒麟特效
-- `wind.js`：風遁·真空玉特效（把背景放大扭曲，做出空氣透鏡的效果）
-- `earth.js`：土遁·土流壁特效
-- `seals.js`：手印示意圖（SVG）
-- `clone.js`：影分身之術特效（用 MediaPipe 人像分割把你從畫面切出來）
-- `fire.js`：從嘴巴噴出來的忍術：豪火球、鳳仙花火、火龍炎彈、水亂波（用 MediaPipe 臉部偵測找到嘴巴的位置）
+Jutsu names and seal orders in the archive come from the Chinese Wikipedia article 火影忍者術列表. 檔案庫的忍術名稱與結印順序來自中文維基百科。
