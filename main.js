@@ -114,7 +114,7 @@ const JUTSUS = [
 // The panel groups jutsu by element.
 const ELEMENTS = [
   // Newest additions, shown first and open; each also stays in its own group.
-  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanooPerfect", "w043", "emsMadara", "kirin", "magnet", "w196", "w133"] },
+  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanooPerfect", "w043", "emsMadara", "kirin", "magnet", "w196", "w133", "x023"] },
   { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: [
     "sharingan", "mangekyo", "msSasuke", "emsSasuke", "msMadara", "emsMadara",
     "msObito", "msKakashi", "msShisui", "msIzuna", "susanoo", "susanooPerfect", "rinnegan", "byakugan",
