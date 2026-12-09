@@ -11,6 +11,7 @@ import { createEarthWall } from "./earth.js";
 import { createGeneric } from "./generic.js";
 import { createSusanoo } from "./susanoo.js";
 import { createPerfectSusanoo } from "./susanoo-perfect.js";
+import { createDojutsu } from "./dojutsu.js";
 import { LIST_JUTSU } from "./jutsu-data.js";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
@@ -83,6 +84,10 @@ const JUTSUS = [
   // A Mangekyō Sharingan technique with no seals, so it fires from its button.
   { id: "susanoo", name: "須佐能乎", banner: "須佐能乎！", sequence: [] },
   { id: "susanooPerfect", name: "須佐能乎・完全體", banner: "完全體・須佐能乎！", sequence: [] },
+  { id: "sharingan", name: "寫輪眼", banner: "寫輪眼！", sequence: [], effect: "dojutsu", params: { variant: "sharingan" } },
+  { id: "mangekyo", name: "萬花筒寫輪眼・月讀", banner: "月讀！", sequence: [], effect: "dojutsu", params: { variant: "mangekyo" } },
+  { id: "rinnegan", name: "輪迴眼", banner: "輪迴眼！", sequence: [], effect: "dojutsu", params: { variant: "rinnegan" } },
+  { id: "byakugan", name: "白眼", banner: "白眼！", sequence: [], effect: "dojutsu", params: { variant: "byakugan" } },
   // Seal orders below are from the Wikipedia jutsu list (jutsu_list.html).
   {
     id: "dragonFire", name: "火遁‧火龍炎彈", banner: "火遁‧火龍炎彈！",
@@ -100,6 +105,7 @@ const JUTSUS = [
 const ELEMENTS = [
   // Newest additions, shown first and open.
   { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "susanooPerfect", "w043"] },
+  { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: ["sharingan", "mangekyo", "rinnegan", "byakugan"] },
   { id: "fire", name: "火遁", color: "#ff7a3d", jutsu: ["fireball", "phoenix", "dragonFire"] },
   { id: "water", name: "水遁", color: "#4aa8ff", jutsu: ["waterWave"] },
   { id: "wind", name: "風遁", color: "#5fd6ad", jutsu: ["vacuum"] },
@@ -451,6 +457,10 @@ function activateJutsu(jutsu) {
       sound.storm();
       sound.roar();
       break;
+    case "dojutsu":
+      dojutsu.activate(params);
+      sound.whoosh();
+      break;
     case "susanooPerfect":
       susanooPerfect.activate();
       sound.storm();
@@ -563,6 +573,15 @@ const susanoo = createSusanoo({
   getSegmenter: () => segmenter,
   getFaceDetector: () => faceDetector,
   onEnd: () => effectEnded("susanoo"),
+});
+
+const dojutsu = createDojutsu({
+  canvas,
+  ctx,
+  video,
+  getFaceDetector: () => faceDetector,
+  onAwaken: (variant) => (variant === "mangekyo" ? sound.thunder(false) : sound.chime()),
+  onEnd: () => effectEnded("dojutsu"),
 });
 
 const susanooPerfect = createPerfectSusanoo({
@@ -955,6 +974,25 @@ const sound = (() => {
     src.stop(now + 0.5);
   }
 
+  // Dōjutsu awakening: a bright ringing chime that falls away.
+  function chime() {
+    if (!$("soundOn").checked || !ensure()) return;
+    const now = ac.currentTime;
+    for (const [freq, level] of [[1760, 0.25], [2640, 0.12], [3520, 0.06]]) {
+      const osc = ac.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + 1.2);
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 1.4);
+    }
+  }
+
   // Earth Flow Wall: grinding, rumbling rock.
   function rumble(level = 1) {
     if (!$("soundOn").checked || !ensure()) return;
@@ -973,7 +1011,7 @@ const sound = (() => {
     src.stop(now + 1.6);
   }
 
-  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark, gush, whoosh, rumble };
+  return { ensure, start, stop, poof, roar, humStart, humStop, thump, storm, thunder, bark, gush, whoosh, rumble, chime };
 })();
 
 // ---------- rendering ----------
@@ -1056,7 +1094,7 @@ function renderElementGroups(container, open, fill, keep = () => true, field = "
     if (!list.length) continue;
     const group = document.createElement("details");
     group.className = "element-group";
-    group.open = open || (el.id === "new" && field === "jutsu" && container.id === "demoButtons");
+    group.open = open || ((el.id === "new" || el.id === "dojutsu") && field === "jutsu" && container.id === "demoButtons");
     group.style.setProperty("--el", el.color);
     group.innerHTML = `<summary><span class="el-dot"></span><h3>${el.name}</h3><span class="el-count">${list.length}</span></summary><div class="el-body"></div>`;
     const body = group.querySelector(".el-body");
@@ -1273,6 +1311,7 @@ function loop() {
   shadowClone.draw(now);
   susanoo.draw(now);
   susanooPerfect.draw(now);
+  dojutsu.draw(now);
   drawSkeleton();
   chidori.draw(now);
   rasengan.draw(now);

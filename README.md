@@ -15,6 +15,7 @@ The side panel lists about 25 featured jutsu, grouped by element (Fire 火遁, W
 - Water Style: Water Wave 水遁‧水亂波, Hidden Mist 水遁‧霧隱之術, Water Shark Bullet 水遁‧水鮫彈
 - Wind Style: Vacuum Sphere 風遁·真空玉, Earth Style: Earth Flow Wall 土遁·土流壁
 - Rasengan 螺旋丸 and its branches, from Rasenshuriken 風遁・螺旋手裏劍 to Scorch Release: Halo Hurricane Jet Black Arrow Style Zero 灼遁・光輪疾風漆黑矢零式
+- Dōjutsu 瞳術: Sharingan 寫輪眼, Mangekyō Sharingan 萬花筒寫輪眼 (Tsukuyomi 月讀), Rinnegan 輪迴眼, Byakugan 白眼, drawn on your own eyes
 - Susanoo 須佐能乎 and Perfect Susanoo 須佐能乎・完全體, Thousand Feeding Sharks 水遁‧千食鮫
 - Shadow Clone 影分身之術, Summoning 通靈之術, Reanimation 穢土轉生
 
@@ -94,7 +95,7 @@ The seal guide 結印教學 shows how to make each seal, drawn from the manga's 
 | `chidori.js`, `kirin.js` | Lightning 雷遁 |
 | `fire.js` | Breath jutsu: fire, water, ash, mud 從嘴巴噴出的忍術 |
 | `rasengan.js` | Rasengan family 螺旋丸系列 |
-| `clone.js`, `summon.js`, `wind.js`, `earth.js`, `susanoo.js`, `susanoo-perfect.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall, Susanoo, Perfect Susanoo |
+| `clone.js`, `summon.js`, `wind.js`, `earth.js`, `susanoo.js`, `susanoo-perfect.js`, `dojutsu.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall, Susanoo, Perfect Susanoo, Dōjutsu |
 | `generic.js` | Shared effect styles for the archive 檔案庫的通用特效 |
 | `jutsu-data.js` | Archive jutsu: names, seals, effect settings 檔案庫忍術資料 |
 | `tools/build-jutsu-data.py` | Builds `jutsu-data.js` from a saved copy of the Wikipedia list |
