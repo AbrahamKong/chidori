@@ -95,7 +95,7 @@ The seal guide 結印教學 shows how to make each seal, drawn from the manga's 
 | `chidori.js`, `kirin.js` | Lightning 雷遁 |
 | `fire.js` | Breath jutsu: fire, water, ash, mud 從嘴巴噴出的忍術 |
 | `rasengan.js` | Rasengan family 螺旋丸系列 |
-| `clone.js`, `summon.js`, `wind.js`, `earth.js`, `susanoo.js`, `susanoo-perfect.js`, `dojutsu.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall, Susanoo, Perfect Susanoo, Dōjutsu |
+| `clone.js`, `summon.js`, `wind.js`, `earth.js`, `susanoo.js`, `susanoo-perfect.js`, `dojutsu.js`, `hiraishin.js` | Shadow Clone, Summoning, Vacuum Sphere, Earth Flow Wall, Susanoo, Perfect Susanoo, Dōjutsu, Flying Thunder God |
 | `generic.js` | Shared effect styles for the archive 檔案庫的通用特效 |
 | `jutsu-data.js` | Archive jutsu: names, seals, effect settings 檔案庫忍術資料 |
 | `extra-jutsu.js` | Hand-written archive jutsu with no element 手動加入的無屬性忍術 |

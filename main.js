@@ -12,6 +12,7 @@ import { createGeneric } from "./generic.js";
 import { createSusanoo } from "./susanoo.js";
 import { createPerfectSusanoo } from "./susanoo-perfect.js";
 import { createDojutsu } from "./dojutsu.js";
+import { createHiraishin } from "./hiraishin.js";
 import { LIST_JUTSU } from "./jutsu-data.js";
 import { EXTRA_JUTSU } from "./extra-jutsu.js";
 
@@ -139,7 +140,7 @@ for (const j of JUTSUS) j.effect ||= j.id;
 const FEATURED_LIST = new Set(["w031", "w040", "w043", "w240", "w241", "w242"]);
 const ENGINE_EFFECT = {
   breath: "fireball", generic: "generic", kirin: "kirin", clone: "clone",
-  earth: "earth", chidori: "chidori", rasengan: "rasengan", vacuum: "vacuum",
+  earth: "earth", chidori: "chidori", rasengan: "rasengan", vacuum: "vacuum", hiraishin: "hiraishin",
 };
 for (const w of [...LIST_JUTSU, ...EXTRA_JUTSU]) {
   JUTSUS.push({
@@ -468,6 +469,9 @@ function activateJutsu(jutsu) {
       sound.storm();
       sound.roar();
       break;
+    case "hiraishin":
+      hiraishin.activate();
+      break;
     case "dojutsu":
       dojutsu.activate(params);
       sound.whoosh();
@@ -595,6 +599,20 @@ const DOJUTSU_SOUND = {
   meteor: () => sound.rumble(1),
   crows: () => sound.whoosh(),
 };
+
+const hiraishin = createHiraishin({
+  canvas,
+  ctx,
+  video,
+  getSegmenter: () => segmenter,
+  getHands: () => hands,
+  onThrow: () => sound.whoosh(),
+  onJump: () => {
+    sound.whoosh();
+    sound.chime();
+  },
+  onEnd: () => effectEnded("hiraishin"),
+});
 
 const dojutsu = createDojutsu({
   canvas,
@@ -1350,6 +1368,7 @@ function loop() {
   shadowClone.draw(now);
   susanoo.draw(now);
   susanooPerfect.draw(now);
+  hiraishin.draw(now);
   dojutsu.draw(now);
   drawSkeleton();
   chidori.draw(now);

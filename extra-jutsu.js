@@ -32,7 +32,7 @@ export const EXTRA_JUTSU = [
   { id: "x021", name: "百豪之術", engine: "generic", params: { kind: "body", mode: "armor", palette: "heal" } },
   { id: "x022", name: "創造再生", engine: "generic", params: { kind: "body", mode: "rise", palette: "heal" } },
   // 時空間・口寄
-  { id: "x023", name: "飛雷神斬", engine: "generic", params: { kind: "projectiles", shape: "blade", count: 3, from: "hand", palette: "lightning" } },
+  { id: "x023", name: "時空間忍術・飛雷神之術", engine: "hiraishin", params: {} },
   { id: "x024", name: "口寄・羅生門", engine: "earth", params: { size: "wall" } },
   { id: "x025", name: "口寄・三重羅生門", engine: "earth", params: { size: "huge" } },
   { id: "x026", name: "多重影分身之術", engine: "clone", params: {} },
