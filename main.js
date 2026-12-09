@@ -112,7 +112,7 @@ const JUTSUS = [
 // The panel groups jutsu by element.
 const ELEMENTS = [
   // Newest additions, shown first and open.
-  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanoo", "susanooPerfect", "w043"] },
+  { id: "new", name: "新增忍術", color: "#ff6fb0", jutsu: ["susanooPerfect", "w043", "emsMadara", "kirin", "magnet"] },
   { id: "dojutsu", name: "瞳術", color: "#ff4d5e", jutsu: [
     "sharingan", "mangekyo", "msSasuke", "emsSasuke", "msMadara", "emsMadara",
     "msObito", "msKakashi", "msShisui", "msIzuna", "rinnegan", "byakugan",
@@ -126,7 +126,7 @@ const ELEMENTS = [
     id: "rasengan", name: "螺旋丸系列", color: "#6cc4ff",
     jutsu: ["rasengan", "bigRasengan", "barrage", "planetary", "shuriken", "tailed", "rainbow", "magnet", "scorch", "nineTails"],
   },
-  { id: "other", name: "其他忍術", color: "#c7a6ff", jutsu: ["clone", "summon"] },
+  { id: "other", name: "其他忍術", color: "#c7a6ff", jutsu: ["clone", "summon", "susanoo"] },
 ];
 // Each jutsu runs one effect; most share their id with it.
 for (const j of JUTSUS) j.effect ||= j.id;
@@ -162,6 +162,8 @@ for (const j of JUTSUS) {
 }
 const SIGNABLE = JUTSUS.filter((j) => !j.noTrigger);
 const IN_NEW = new Set(ELEMENTS[0].jutsu);
+// A jutsu shown in 新增忍術 leaves its own group until it moves back.
+for (const el of ELEMENTS.slice(1)) el.jutsu = el.jutsu.filter((id) => !IN_NEW.has(id));
 for (const el of ELEMENTS) {
   el.jutsu.push(...JUTSUS.filter((j) => j.fromList && !j.archived && j.element === el.id && !IN_NEW.has(j.id)).map((j) => j.id));
   el.archive = JUTSUS.filter((j) => j.archived && j.element === el.id).map((j) => j.id);
